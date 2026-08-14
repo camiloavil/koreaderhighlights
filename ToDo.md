@@ -1,0 +1,95 @@
+# ToDo — Correcciones y objetivos del patch `2-fancy-highlight-styles.lua`
+
+> Lista de problemas detectados, ordenados de **menor a mayor complejidad**, y
+> los objetivos de desarrollo solicitados. Cada ítem se describe como un
+> objetivo a realizar.
+>
+> **Prioridades:** `[ALTA]` · `[MEDIA]` · `[BAJA]` — **Dificultad:** complejidad
+> estimada de implementación.
+>
+> Los números de línea del patch corresponden a la versión actual
+> (404 líneas). La documentación de apoyo está en
+> `REFERENCIA-TECNICA.md` y `ESPECIFICACIONES-TECNICAS.md`.
+
+---
+
+## Dificultad BAJA — correcciones puntuales y robustez al arranque
+
+### T1. Proteger el registro de estilos con `pcall` `[ALTA]`
+- **Problema:** Las líneas 100-112 llaman a `ReaderHighlight.getHighlightStyles()` y recorren el resultado con `ipairs` **sin ninguna guarda**. Si en el fork la función devuelve `nil` o una estructura distinta, el patch lanza un error en tiempo de carga y puede impedir que KOReader arranque. Es el único punto de arranque sin protección (el menú de Tools sí está envuelto en `pcall`).
+- **Objetivo:** Envolver el registro en `pcall` (como las líneas 337-404) y loguear el fallo con `logger.warn` sin romper el arranque. Si no se puede registrar la lista, el resto del patch debe seguir funcionando.
+
+### T2. Marca de nota (note_mark) incompleta en estilos custom `[MEDIA]`
+- **Problema:** El bloque de las líneas 233-237 solo dibuja la marca de nota cuando `note_mark == "underline"`. El `drawHighlightRect` original de KOReader también soporta **`sideline`** (línea lateral) y **`sidemark`** (símbolo), usando `note_mark_pos_x`/`note_mark_line_w`. Con los estilos custom, esas dos marcas simplemente desaparecen. Además el patch dibuja la marca en `color`, mientras el original la dibuja siempre en negro.
+- **Objetivo:** Replicar el bloque de marca de nota del original (rama `else` con sideline/sidemark) dentro de la rama custom, respetando `self.note_mark_pos_x`/`self.note_mark_pos_x2` y dibujando en negro la variante "underline".
+
+### T3. El grosor del subrayado nativo apunta a la constante equivocada `[ALTA]`
+- **Problema:** El envoltorio de las líneas 240-252 ajusta temporalmente `Size.line.medium` para aplicar el grosor al estilo `underscore`. En el KOReader actual (master) el drawer `underscore` dibuja con **`Size.line.thick`** (`scaleBySize(1.5)`), no `Size.line.medium` (`scaleBySize(1)`); por tanto el ajuste **no tiene ningún efecto** en master. En el fork donde se desarrolló puede que usara `Size.line.medium`, pero contra master queda roto en silencio. Además, el `medium` alterado sí afecta a otras cosas (p. ej. la marca de nota).
+- **Objetivo:** Detectar qué constante usa realmente el drawer `underscore` del fork instalado (revisar `frontend/ui/size.lua` y el `drawHighlightRect` local) y ajustar **esa** constante (o ambas) dentro del `pcall`, restaurándola siempre.
+
+### T4. El estilo elegido por resaltado (`selected_text.drawer`) no se refleja en el popup `[MEDIA]`
+- **Problema:** El hook de `saveHighlight` (líneas 310-319) lee únicamente `self.view.highlight.saved_drawer`. En master, `saveHighlight` usa `self.selected_text.drawer or self.view.highlight.saved_drawer`: si el usuario eligió un estilo puntual desde el selector de aviso (al crear el resaltado), `saved_drawer` no cambió y el popup de grosor se ofrece para el estilo equivocado.
+- **Objetivo:** En el hook, derivar el drawer como `self.selected_text.drawer or self.view.highlight.saved_drawer` (misma prioridad que master) y persistir ese valor.
+
+### T5. El popup puede abrirse sin que se haya creado ningún resaltado `[BAJA]`
+- **Problema:** El hook de `saveHighlight` dispara el popup aunque `orig_saveHighlight` no haya creado nada (en master, `saveHighlight` retorna `nil` si no hay `selected_text.pos0`). El popup aparece "de la nada" en un intento de resaltado fallido.
+- **Objetivo:** Solo llamar a `persistDrawer`/`maybeOfferThicknessPicker` si el resultado del original no es `nil`.
+
+### T6. Posible doble popup en PDF al guardar `[BAJA]`
+- **Problema:** Al resaltar en un PDF, `saveHighlight` llama internamente a `writePdfAnnotation("save", item)`, que a su vez está hookeada (líneas 321-331). Si `item.drawer` (el del resaltado puntual) difiere de `saved_drawer`, se pueden encadenar **dos popups seguidos** (uno por cada hook).
+- **Objetivo:** Deduplicar: p. ej. que el hook de `writePdfAnnotation` no ofrezca el popup si acaba de dispararse desde `saveHighlight`, o centralizar el disparo en un único punto con guarda de "popup pendiente".
+
+### T7. Verificar coordenadas `_x`, `_y` (rect en coords. de pantalla vs. de página) `[ALTA]`
+- **Problema:** El patch dibuja usando `rect.x/rect.y` y **ignora** `_x`/`_y` (línea 122). En master esto es correcto: `rect` llega ya transformado a coordenadas de pantalla y el original también ignora `x, y`. Pero en versiones antiguas de KOReader el original **sumaba** `x, y` a `rect` (offsets de margen); en ese caso el patch dibujaría todo desplazado. Como el patch fue desarrollado contra un fork, hay que confirmar qué hace el fork.
+- **Objetivo:** Comparar con el `drawHighlightRect` del fork instalado: si el original usa `x + px, y + py`, añadir esos offsets en el closure `paint` (línea 131). Documentar la conclusión en el README/ESPECIFICACIONES.
+
+---
+
+## Dificultad MEDIA — rendimiento, persistencia e integración
+
+### T8. Rendimiento: bucles por píxel en wavy/squiggly/zigzag/circle `[MEDIA]`
+- **Problema:** wavy/squiggly/zigzag recorren cada columna del resaltado (`for i = 0, w - 1`) y circle añade pasos + interpolación (líneas 150-231). En un resaltado ancho (centenares de px) y con muchas notas por página, son decenas de miles de llamadas FFI de pintado en Lua en cada repintado → lentitud perceptible en e-ink.
+- **Objetivo:** Optimizar sin cambiar la estética: precomputar la onda, reducir `steps` en circle, o reemplazar los bucles por primitivas de `Blitbuffer` (p. ej. tramos rectos por línea). Medir el impacto con un resaltado a ancho de página.
+
+### T9. Los estilos custom no sobreviven a un round-trip en PDF `[MEDIA]`
+- **Problema:** Al escribir en el PDF, KOReader mapea el drawer a un tipo de anotación estándar (`ANNOT_TYPE_DRAWER`: highlight/underline/strikeout). Al recargar, el estilo custom se pierde (vuelve a lighten/underscore/strikeout); el drawer solo queda en los docsettings de KOReader.
+- **Objetivo:** Verificar el comportamiento real en el fork y decidir una estrategia (p. ej. preservar el estilo en la nota/metadata del resaltado, o aceptar la limitación y documentarla).
+
+### T10. Coherencia con `onCycleHighlightStyle` y el estilo global `[BAJA]`
+- **Problema:** El ciclo de estilos (`onCycleHighlightStyle`) recorre `highlight_style` por índice asumiendo 4 entradas; al añadir estilos, ahora cicla por todos. Además KOReader persiste un estilo global en `highlight_drawing_style`, mientras el patch persiste el último usado en `highlight_drawer`; pueden quedar incoherentes tras un reinicio.
+- **Objetivo:** Decidir cómo integran los nuevos estilos el ciclo y el estilo global, y unificar la lectura/persistencia para que tras reiniciar el estilo se conserve.
+
+---
+
+## Dificultad ALTA — objetivos de desarrollo `[ALTA]`
+
+> Los 4 objetivos siguientes son los solicitados y tienen **prioridad alta**.
+> Para implementar un estilo nuevo hay que tocar **todos** los puntos del
+> checklist de `REFERENCIA-TECNICA.md` §4.1 (STYLE_OPTIONS, custom_drawers,
+> rama de dibujo en `drawHighlightRect`, LINE_THICKNESS, THICKNESS_MENU_ORDER),
+> manteniendo los guards de compatibilidad.
+
+### T11. Estilo `circle`: revisar requisito, modificarlo e implementarlo
+- **Contexto/identificación del requisito actual:** `circle` dibuja una elipse inscrita en el rectángulo completo del resaltado (`cx, cy` = centro de `x,y,w,h`, líneas 205-226), es decir abarca **todo el alto de línea** y puede tapar el texto; además el coste de dibujo es el peor de todos (pasos + interpolación).
+- **Objetivo:** 1) Analizar el comportamiento actual (qué se ve, cuándo falla: resaltados altos, cortos, multi-línea). 2) Redefinir el requisito (p. ej. circunferencia pequeña al inicio/fin de línea, tamaño relativo al cuerpo de texto, o clip al área visible). 3) Implementar el nuevo requisito y actualizar la documentación (README, REFERENCIA-TECNICA).
+
+### T12. Estilo `rectangle`: revisar requisito, modificarlo e implementarlo
+- **Contexto/identificación del requisito actual:** `rectangle` pinta un borde completo (`paintBorder`, líneas 228-231) sobre el rectángulo completo; el borde **superior cae encima del texto** y con grosor máximo (12) invade el cuerpo de la línea. Depende del fallback de `paintBorder` (4 rectángulos) cuando `bb.paintBorder` no existe.
+- **Objetivo:** 1) Analizar el comportamiento actual y los casos límite (grosor alto, altura de línea pequeña). 2) Redefinir el requisito (p. ej. solo borde inferior + esquinas, margen superior sobre el texto, o caja alineada a la línea de base). 3) Implementarlo y actualizar la documentación.
+
+### T13. Nuevo estilo `parrafo` (marcador de párrafo)
+- **Objetivo:** Definir el requisito visual (qué es "subrayado de párrafo": p. ej. barra vertical al inicio, corchete, o recuadro del párrafo), implementarlo como estilo custom con grosor ajustable (entrada en `STYLE_OPTIONS` con `thickness_key`, rama en `drawHighlightRect`, `LINE_THICKNESS`, `THICKNESS_MENU_ORDER` y `custom_drawers`) y documentar el resultado.
+
+### T14. Nuevo estilo `parrafo_z` (variante del marcador de párrafo)
+- **Objetivo:** Definir la variante (p. ej. patrón en forma de "z"/zig-zag de párrafo, o marcador en ambas esquinas), implementarla como estilo custom con grosor ajustable siguiendo el mismo checklist que T13, y documentar el resultado.
+
+---
+
+## Criterios de verificación comunes
+
+- No existe test harness: validar copiando el patch a `koreader/patches/`,
+  reiniciando KOReader y probando en el dispositivo (dibujado de cada estilo,
+  grosor 1-12, persistencia tras reinicio, marcas de nota, subrayado nativo).
+- Revisar el log de KOReader (el patch loguea bajo `[FancyHighlightStyles]`).
+- Tras cada cambio, confirmar que el arranque no falla (los `pcall` y guards
+  deben seguir cubriendo los puntos frágiles).
