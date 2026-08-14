@@ -9,11 +9,21 @@ The README and the Lua file's header comment are the only docs.
 
 ## No build/test/lint exists
 
-There is no tooling, test framework, CI, or standalone runner. The Lua file
-is **not** executable code on its own: it is loaded by KOReader's patch
-loader at startup and must be copied to a real install as
+There is no tooling, test framework, CI, or standalone runner in the repo.
+The Lua file is **not** executable code on its own: it is loaded by
+KOReader's patch loader at startup and must be copied to a real install as
 `koreader/patches/2-fancy-highlight-styles.lua`, then the reader restarted.
-Verification is manual on-device. Don't invent a test harness.
+
+Local pre-device verification (used for T1, keep using it):
+- Syntax: `luac -p 2-fancy-highlight-styles.lua` (also
+  `lua5.1 -e "assert(loadfile('2-fancy-highlight-styles.lua'))"`).
+- A throwaway stub harness in `/tmp/opencode/` that preloads
+  `package.loaded` with stub KOReader modules (`readerview`,
+  `readerhighlight`, `blitbuffer`, `size`, `uimanager`, `spinwidget`,
+  `gettext`, `logger`, `readerui`) and defines `G_reader_settings`, then
+  runs the real patch and asserts behavior (e.g. nominal registration,
+  nil/missing `getHighlightStyles`, drawing smoke test).
+Final verification is manual on-device.
 
 ## How it works (keep these in sync)
 

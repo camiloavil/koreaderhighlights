@@ -48,7 +48,7 @@ rompe en silencio o con error.
 | `ui/uimanager` | `UIManager:show`, `UIManager:setDirty` | — |
 | `ui/widget/spinwidget` | Diálogo numérico para el grosor | — |
 | `gettext` | Función `_()` de traducción | — |
-| `logger` | Logs del menú (dentro de `pcall`) | Debe requerirse al inicio para cubrir el registro de estilos con `pcall` (corrección T1) |
+| `logger` | Requerido al inicio del archivo (desde T1) para los `pcall` de registro y del menú | `warn`/`info` bajo `[FancyHighlightStyles]` |
 | `device` | — (no usado) | `Screen` (`getWidth()`, `night_mode`) para replicar la marca de nota completa (corrección T2) |
 
 Globales de KOReader usados:
@@ -87,8 +87,9 @@ Claves de KOReader relacionadas que conviene conocer:
 4. Se registran los estilos nuevos en la lista que devuelve `getHighlightStyles()` y se conectan los hooks de guardado y el menú.
 5. A partir de ahí, cada vez que KOReader dibuja/guarda un resaltado pasa por el código del patch.
 
-> Punto frágil: el paso 4 no está protegido con `pcall` (único punto de
-> arranque sin salvaguarda) — corrección T1.
+> El paso 4 está protegido con `pcall` desde la corrección T1 (branch
+> `fix/t1-style-registration-pcall`): si `getHighlightStyles()` falla o no
+> devuelve tabla, se loguea un warning y el patch continúa.
 
 ## 6. APIs internas de KOReader verificadas (master)
 
@@ -235,7 +236,7 @@ line = {
 
 | # | Divergencia detectada | Impacto | Referencia |
 |---|---|---|---|
-| D1 | Registro de estilos sin `pcall` (líneas 100-112) | Si `getHighlightStyles()` no existe en el fork, error al arrancar | T1 |
+| D1 | Registro de estilos sin `pcall` (líneas 100-112) | Si `getHighlightStyles()` no existe en el fork, error al arrancar | ✅ Corregido en T1 (`pcall` + validación de tipo; warning y continuar) |
 | D2 | Marca de nota solo para `underline`; `sideline`/`sidemark` no se dibujan con estilos custom | Marca de nota perdida con los estilos del patch | T2 |
 | D3 | Grosor del `underscore` altera `Size.line.medium`, pero el original usa `Size.line.thick` | El ajuste de grosor del subrayado nativo **no tiene efecto** en master | T3 |
 | D4 | El patch dibuja con `rect.x/y` e ignora `_x/_y` | Correcto en master; desplazado en forks con el comportamiento antiguo (offsets `x,y`) | T7 |

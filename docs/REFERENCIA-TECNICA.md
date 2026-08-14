@@ -99,9 +99,12 @@ y, para cada entrada de `STYLE_OPTIONS` cuyo `key` aún no exista, inserta
 `highlight_style` que leen los menús (verificado: `getHighlightStyles()`
 devuelve esa tabla), los estilos aparecen en todos los selectores de la UI.
 
-⚠️ Sin `pcall`: si la función no existe en el fork, `ipairs` sobre `nil` rompe
-el arranque (T1). También hace `require("logger")` solo dentro del bloque del
-menú; hay que elevarlo al inicio para loguear en T1.
+✅ Desde T1 (branch `fix/t1-style-registration-pcall`) el registro va envuelto
+en `pcall` con validación `type(highlight_styles) == "table"`; ante fallo se
+loguea `logger.warn("[FancyHighlightStyles] Could not register highlight
+styles: ...")` y el patch continúa cargando. `logger` se requiere al inicio
+del archivo (junto a los demás `require`), y se eliminaron los
+`require("logger")` duplicados del bloque del menú.
 
 ### 3.2 Dibujo de los estilos (líneas 122-238)
 Cada estilo custom es un branch en el `drawHighlightRect` parcheado:
@@ -195,17 +198,18 @@ Antes de tocar nada, verificar contra la versión real de KOReader instalada
 > Cada corrección indica qué funcionalidad hay que implementar y las piezas
 > del patch afectadas.
 
-### T1 — Proteger el registro de estilos con `pcall` (robustez al arranque)
-**Funcionalidades necesarias:**
-- Elevar `local logger = require("logger")` al inicio del archivo (hoy solo
-  existe dentro del `pcall` del menú).
-- Envolver las líneas 100-112 en un `pcall(function() ... end)` que capture
-  `nil`/estructuras distintas de `getHighlightStyles()`.
-- Ante fallo: `logger.warn("[FancyHighlightStyles] Could not register styles: ", err)`
-  y **continuar** con el resto del patch (los hooks y el menú siguen vivos).
-- Estructura sugerida: dentro del `pcall` se hace `local highlight_styles =
-  ReaderHighlight.getHighlightStyles()` y se valida `type(highlight_styles) ==
-  "table"` antes del `ipairs`.
+### T1 — Proteger el registro de estilos con `pcall` (robustez al arranque) — ✅ IMPLEMENTADO
+**Estado (branch `fix/t1-style-registration-pcall`):**
+- `logger` se requiere al inicio del archivo (junto a los demás `require`).
+- El registro (antes líneas 100-112) está envuelto en `pcall` con validación
+  `type(highlight_styles) == "table"`; ante fallo se loguea
+  `logger.warn("[FancyHighlightStyles] Could not register highlight styles: ", err)`
+  y el resto del patch (hooks y menú) sigue activo.
+- Se eliminaron los `require("logger")` duplicados del bloque del menú.
+- Verificación: `luac -p` + harness de stubs (`/tmp/opencode/test_t1.lua`) en
+  tres escenarios — nominal (12 estilos, 0 warnings), `getHighlightStyles()`
+  devuelve `nil`, y función ausente (warning + patch vivo). El harness falla
+  contra la versión pre-fix con el error real de `ipairs`.
 
 ### T2 — Marca de nota completa (underline + sideline + sidemark)
 **Funcionalidades necesarias:**

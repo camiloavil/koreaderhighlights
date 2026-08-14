@@ -31,6 +31,7 @@ local Size = require("ui/size")
 local UIManager = require("ui/uimanager")
 local SpinWidget = require("ui/widget/spinwidget")
 local _ = require("gettext")
+local logger = require("logger")
 
 -- ─────────────────────────────────────────────────────────────────────────
 -- ⚙️  DEFAULT THICKNESS -- only used the very first time, before you've
@@ -97,18 +98,29 @@ end
 
 -- ── Register the new style names so they show up in KOReader's own style
 --    list (this is already confirmed working on your device) ──────────────
-local highlight_styles = ReaderHighlight.getHighlightStyles()
-for _, opt in ipairs(STYLE_OPTIONS) do
-    local already_added = false
-    for _, style in ipairs(highlight_styles) do
-        if style[2] == opt.key then
-            already_added = true
-            break
+-- Guarded with pcall: if the fork's getHighlightStyles() is missing or
+-- returns something unexpected, we log a warning and keep the rest of the
+-- patch alive instead of aborting KOReader's patch loading.
+local ok_register, register_err = pcall(function()
+    local highlight_styles = ReaderHighlight.getHighlightStyles()
+    if type(highlight_styles) ~= "table" then
+        error("getHighlightStyles() did not return a table")
+    end
+    for _, opt in ipairs(STYLE_OPTIONS) do
+        local already_added = false
+        for _, style in ipairs(highlight_styles) do
+            if style[2] == opt.key then
+                already_added = true
+                break
+            end
+        end
+        if not already_added then
+            table.insert(highlight_styles, { opt.label, opt.key })
         end
     end
-    if not already_added then
-        table.insert(highlight_styles, { opt.label, opt.key })
-    end
+end)
+if not ok_register then
+    logger.warn("[FancyHighlightStyles] Could not register highlight styles: ", register_err)
 end
 
 -- ── Teach KOReader how to actually draw the new styles ─────────────────────
@@ -336,7 +348,6 @@ end
 --    it only needs KOReader's standard menu-registration API to work.
 local ok_menu, menu_err = pcall(function()
     local ReaderUI = require("apps/reader/readerui")
-    local logger = require("logger")
 
     local THICKNESS_MENU_ORDER = {
         { key = "underline",         label = _("Underline") },
@@ -400,5 +411,5 @@ local ok_menu, menu_err = pcall(function()
 end)
 
 if not ok_menu then
-    require("logger").warn("[FancyHighlightStyles] Could not add Tools-menu thickness entry: ", menu_err)
+    logger.warn("[FancyHighlightStyles] Could not add Tools-menu thickness entry: ", menu_err)
 end
