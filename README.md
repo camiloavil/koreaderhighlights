@@ -1,4 +1,4 @@
-# 2-fancy-highlight-styles.lua
+# 2-highlight-styles.lua
 
 This single-file patch adds 8 new highlight/underline styles to KOReader:
 
@@ -17,7 +17,7 @@ This single-file patch adds 8 new highlight/underline styles to KOReader:
 ## Installation
 
 #### 1. Copy this file into the "patches" folder inside your KOReader install
-    e.g. koreader/patches/2-fancy-highlight-styles.lua
+    e.g. koreader/patches/2-highlight-styles.lua
             (create the "patches" folder if it doesn't exist yet)
 
 #### 2. Restart *KOReader*.

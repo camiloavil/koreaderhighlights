@@ -1,6 +1,6 @@
 # Referencia Técnica — variables, funciones y mecánica del patch
 
-> Documenta `2-fancy-highlight-styles.lua` (404 líneas). Los números de línea
+> Documenta `2-highlight-styles.lua` (415 líneas). Los números de línea
 > se refieren a la versión actual del archivo.
 >
 > Contraste con el código real de KOReader (master) en
@@ -101,7 +101,7 @@ devuelve esa tabla), los estilos aparecen en todos los selectores de la UI.
 
 ✅ Desde T1 (branch `fix/t1-style-registration-pcall`) el registro va envuelto
 en `pcall` con validación `type(highlight_styles) == "table"`; ante fallo se
-loguea `logger.warn("[FancyHighlightStyles] Could not register highlight
+loguea `logger.warn("[HighlightStyles] Could not register highlight
 styles: ...")` y el patch continúa cargando. `logger` se requiere al inicio
 del archivo (junto a los demás `require`), y se eliminaron los
 `require("logger")` duplicados del bloque del menú.
@@ -182,7 +182,7 @@ No hay test runner: copiar a `koreader/patches/`, reiniciar KOReader y probar
 en el dispositivo (dibujado de cada estilo, cambio de grosor, persistencia
 tras reiniciar, subrayado nativo, marcas de nota). Con fallos silenciosos,
 revisar el log de KOReader (el patch escribe `logger.info`/`logger.warn` bajo
-el prefijo `[FancyHighlightStyles]`).
+el prefijo `[HighlightStyles]`).
 
 ### 4.4 Riesgo principal
 El parche sobreescribe APIs internas de KOReader desarrolladas contra un
@@ -203,7 +203,7 @@ Antes de tocar nada, verificar contra la versión real de KOReader instalada
 - `logger` se requiere al inicio del archivo (junto a los demás `require`).
 - El registro (antes líneas 100-112) está envuelto en `pcall` con validación
   `type(highlight_styles) == "table"`; ante fallo se loguea
-  `logger.warn("[FancyHighlightStyles] Could not register highlight styles: ", err)`
+  `logger.warn("[HighlightStyles] Could not register highlight styles: ", err)`
   y el resto del patch (hooks y menú) sigue activo.
 - Se eliminaron los `require("logger")` duplicados del bloque del menú.
 - Verificación: `luac -p` + harness de stubs (`/tmp/opencode/test_t1.lua`) en

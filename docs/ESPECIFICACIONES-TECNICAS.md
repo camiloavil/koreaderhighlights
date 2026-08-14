@@ -1,4 +1,4 @@
-# Especificaciones Técnicas — `2-fancy-highlight-styles.lua`
+# Especificaciones Técnicas — `2-highlight-styles.lua`
 
 > Este documento está contrastado contra el código real de KOReader. La
 > **sección 6** recoge las APIs internas **verificadas contra el master de
@@ -27,7 +27,7 @@ es manual en el dispositivo.
 | Runtime | LuaJIT / Lua 5.1, el que embebe KOReader |
 | Entorno | Se ejecuta **dentro** de KOReader: requiere los globales `G_reader_settings`, `package.path` con las rutas `apps/`, `ui/`, `ffi/` |
 | Dispositivo/fork | Desarrollado contra **un fork/dispositivo concreto**; el API verificado en este documento corresponde al master de KOReader y puede diferir del fork (ver §8) |
-| Instalación | Copiar como `koreader/patches/2-fancy-highlight-styles.lua` (crear la carpeta `patches` si no existe) y reiniciar KOReader |
+| Instalación | Copiar como `koreader/patches/2-highlight-styles.lua` (crear la carpeta `patches` si no existe) y reiniciar KOReader |
 | Nombre de archivo | Debe conservar el prefijo `2-` (el cargador de patches de KOReader solo procesa `patches/*.lua` numerados) |
 
 No hay requisitos de compilación ni dependencias externas: es autocontenido.
@@ -48,7 +48,7 @@ rompe en silencio o con error.
 | `ui/uimanager` | `UIManager:show`, `UIManager:setDirty` | — |
 | `ui/widget/spinwidget` | Diálogo numérico para el grosor | — |
 | `gettext` | Función `_()` de traducción | — |
-| `logger` | Requerido al inicio del archivo (desde T1) para los `pcall` de registro y del menú | `warn`/`info` bajo `[FancyHighlightStyles]` |
+| `logger` | Requerido al inicio del archivo (desde T1) para los `pcall` de registro y del menú | `warn`/`info` bajo `[HighlightStyles]` |
 | `device` | — (no usado) | `Screen` (`getWidth()`, `night_mode`) para replicar la marca de nota completa (corrección T2) |
 
 Globales de KOReader usados:
@@ -81,7 +81,7 @@ Claves de KOReader relacionadas que conviene conocer:
 
 ## 5. Ciclo de vida de carga
 
-1. KOReader arranca y su cargador de patches ejecuta `2-fancy-highlight-styles.lua`.
+1. KOReader arranca y su cargador de patches ejecuta `2-highlight-styles.lua`.
 2. El código de nivel superior hace `require(...)` de los módulos (los carga si no estaban).
 3. Los `require` devuelven las **tablas singletons** de KOReader; asignar `ReaderView.drawHighlightRect = ...` muta esas mismas tablas, de modo que **todas** las referencias internas de KOReader ven los cambios.
 4. Se registran los estilos nuevos en la lista que devuelve `getHighlightStyles()` y se conectan los hooks de guardado y el menú.

@@ -1,4 +1,4 @@
--- 2-fancy-highlight-styles.lua
+-- 2-highlight-styles.lua
 --
 -- Adds new highlight/underline styles to KOReader: Wavy, Squiggly, Dash,
 -- Dot, Double Underline, Zig-Zag, Circle, and Rectangle -- alongside the
@@ -18,7 +18,7 @@
 --   then on, until you change it again the same way.
 --
 -- INSTALLATION:
---   Copy this file into koreader/patches/2-fancy-highlight-styles.lua
+--   Copy this file into koreader/patches/2-highlight-styles.lua
 --   (create the "patches" folder if it doesn't exist), then restart
 --   KOReader.
 --
@@ -120,7 +120,7 @@ local ok_register, register_err = pcall(function()
     end
 end)
 if not ok_register then
-    logger.warn("[FancyHighlightStyles] Could not register highlight styles: ", register_err)
+    logger.warn("[HighlightStyles] Could not register highlight styles: ", register_err)
 end
 
 -- ── Teach KOReader how to actually draw the new styles ─────────────────────
@@ -403,13 +403,13 @@ local ok_menu, menu_err = pcall(function()
         orig_ReaderUI_init(self, ...)
         if self.menu and self.menu.registerToMainMenu then
             self.menu:registerToMainMenu(ThicknessMenu)
-            logger.info("[FancyHighlightStyles] Thickness menu registered.")
+            logger.info("[HighlightStyles] Thickness menu registered.")
         else
-            logger.warn("[FancyHighlightStyles] self.menu not available; thickness menu not registered.")
+            logger.warn("[HighlightStyles] self.menu not available; thickness menu not registered.")
         end
     end
 end)
 
 if not ok_menu then
-    logger.warn("[FancyHighlightStyles] Could not add Tools-menu thickness entry: ", menu_err)
+    logger.warn("[HighlightStyles] Could not add Tools-menu thickness entry: ", menu_err)
 end

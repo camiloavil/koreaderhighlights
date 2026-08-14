@@ -1,4 +1,4 @@
-# ToDo — Correcciones y objetivos del patch `2-fancy-highlight-styles.lua`
+# ToDo — Correcciones y objetivos del patch `2-highlight-styles.lua`
 
 > Lista de problemas detectados, ordenados de **menor a mayor complejidad**, y
 > los objetivos de desarrollo solicitados. Cada ítem se describe como un
@@ -17,7 +17,7 @@
 
 ### ~~T1. Proteger el registro de estilos con `pcall`~~ `[ALTA]` — COMPLETADO
 - **Problema:** Las líneas 100-112 llamaban a `ReaderHighlight.getHighlightStyles()` y recorrían el resultado con `ipairs` **sin ninguna guarda**. Si en el fork la función devuelve `nil` o una estructura distinta, el patch lanza un error en tiempo de carga y puede impedir que KOReader arranque. Era el único punto de arranque sin protección (el menú de Tools sí está envuelto en `pcall`).
-- **Solución aplicada:** El registro se envuelve ahora en `pcall` con validación de tipo (`type(highlight_styles) == "table"`); ante fallo se loguea `logger.warn("[FancyHighlightStyles] Could not register highlight styles: ...")` y el resto del patch sigue activo. `logger` se requiere al inicio del archivo y se eliminaron los `require("logger")` duplicados del bloque del menú. Verificado con un harness de stubs (nominal / `nil` / función ausente) y `luac -p`. Firma: `fix/t1-style-registration-pcall`.
+- **Solución aplicada:** El registro se envuelve ahora en `pcall` con validación de tipo (`type(highlight_styles) == "table"`); ante fallo se loguea `logger.warn("[HighlightStyles] Could not register highlight styles: ...")` y el resto del patch sigue activo. `logger` se requiere al inicio del archivo y se eliminaron los `require("logger")` duplicados del bloque del menú. Verificado con un harness de stubs (nominal / `nil` / función ausente) y `luac -p`. Firma: `fix/t1-style-registration-pcall`.
 
 ### T2. Marca de nota (note_mark) incompleta en estilos custom `[MEDIA]`
 - **Problema:** El bloque de las líneas 233-237 solo dibuja la marca de nota cuando `note_mark == "underline"`. El `drawHighlightRect` original de KOReader también soporta **`sideline`** (línea lateral) y **`sidemark`** (símbolo), usando `note_mark_pos_x`/`note_mark_line_w`. Con los estilos custom, esas dos marcas simplemente desaparecen. Además el patch dibuja la marca en `color`, mientras el original la dibuja siempre en negro.
@@ -90,6 +90,6 @@
 - No existe test harness: validar copiando el patch a `koreader/patches/`,
   reiniciando KOReader y probando en el dispositivo (dibujado de cada estilo,
   grosor 1-12, persistencia tras reinicio, marcas de nota, subrayado nativo).
-- Revisar el log de KOReader (el patch loguea bajo `[FancyHighlightStyles]`).
+- Revisar el log de KOReader (el patch loguea bajo `[HighlightStyles]`).
 - Tras cada cambio, confirmar que el arranque no falla (los `pcall` y guards
   deben seguir cubriendo los puntos frágiles).
