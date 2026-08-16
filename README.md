@@ -38,6 +38,7 @@ Technical documentation lives in `docs/`:
 | [`docs/REFERENCIA-TECNICA.md`](docs/REFERENCIA-TECNICA.md) | Variables, functions and patch mechanics, plus the functionality needed for each fix |
 | [`docs/ToDo.md`](docs/ToDo.md) | Known issues (ordered by complexity) and planned objectives |
 | [`docs/AGENTS.md`](docs/AGENTS.md) | Guidance for agents working on this repo |
+| [`docs/OB1_DEBUG_LOG.md`](docs/OB1_DEBUG_LOG.md) | Per-channel debug log (Ob1): records exactly what the patch paints to `<data_dir>/hs-debug.log`, useful for debugging and implementing the other objectives |
 
 ## Known issues and limitations
 
@@ -54,6 +55,13 @@ High-priority objectives tracked in [`docs/ToDo.md`](docs/ToDo.md):
 - Rework the `circle` style (requirement analysis + implementation).
 - Rework the `rectangle` style (requirement analysis + implementation).
 - New styles: `parrafo` and `parrafo_z` (paragraph markers).
+
+To debug and develop these objectives, the patch ships a per-channel debug log
+(Ob1) that records exactly what it paints to `<data_dir>/hs-debug.log` (see
+[`docs/OB1_DEBUG_LOG.md`](docs/OB1_DEBUG_LOG.md)). The opencode skill
+`hs-debug` (`.opencode/skills/hs-debug/`) automates that workflow: parse the
+log, render the expected drawing program, and pixel-diff it against a
+screenshot.
 
 ## Screenshots
 

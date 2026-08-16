@@ -8,8 +8,9 @@
 > estimada de implementación.
 >
 > Los números de línea del patch corresponden a la versión actual
-> (404 líneas). La documentación de apoyo está en
-> `REFERENCIA-TECNICA.md` y `ESPECIFICACIONES-TECNICAS.md`.
+> (440 líneas). La documentación de apoyo está en
+> `REFERENCIA-TECNICA.md`, `ESPECIFICACIONES-TECNICAS.md` y
+> `OB1_DEBUG_LOG.md`.
 
 ---
 
@@ -93,3 +94,25 @@
 - Revisar el log de KOReader (el patch loguea bajo `[HighlightStyles]`).
 - Tras cada cambio, confirmar que el arranque no falla (los `pcall` y guards
   deben seguir cubriendo los puntos frágiles).
+
+---
+
+## Ob1. Log de depuración por canales (independiente) `[ALTA]` — EN PROGRESO
+- **Contexto/razón:** Objetivo **independiente** de los demás, para depurarlos
+  a todos. T11 necesita medir la geometría real que dibuja el patch
+  (rectángulos pintados) para corregir el offset/separación del `rounded_box`;
+  sin un log no se puede contrastar contra capturas de pantalla. Ob1
+  proporciona esa medición por canales para cualquier objetivo.
+- **Objetivo:** Infraestructura de log a un archivo dedicado
+  (`<data_dir>/hs-debug.log`), organizada por canales y deshabilitable, más la
+  instrumentación del canal `draw` (los estilos T1-T10 ya presentes en kmain)
+  que vuelca lo que realmente se pinta.
+- **Estado:** Implementado en la rama `feat/ob1-debug-log` (infraestructura +
+  canal `draw` + documentación + skill de opencode `hs-debug` para
+  automatizar el proceso de debug). Pendiente: verificación en el dispositivo;
+  después continuar el objetivo T11 (el canal `t11` se añadirá en la rama de
+  T11 al absorber Ob1).
+- **Documentación:** `OB1_DEBUG_LOG.md`. Formato parseable:
+  `[HS-DEBUG][<canal>] <mensaje>` con serializadores `rect{...}`/`border{...}`.
+- **Deshabilitado:** `DEBUG.enabled = false` en el patch, o
+  `highlight_styles_debug = false` en `settings.reader.lua`.
