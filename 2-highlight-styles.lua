@@ -33,6 +33,7 @@ local SpinWidget = require("ui/widget/spinwidget")
 local _ = require("gettext")
 local logger = require("logger")
 local DataStorage = require("datastorage")
+local Screen = require("device").screen
 
 -- ─────────────────────────────────────────────────────────────────────────
 -- 🔬 DEBUG LOG (Ob1) -- depuración por canales en un archivo dedicado.
@@ -179,6 +180,7 @@ ReaderView.drawHighlightRect = function(self, bb, _x, _y, rect, drawer, color, d
   local x, y, w, h = rect.x, rect.y, rect.w, rect.h
   color = color or Blitbuffer.COLOR_BLACK
   local is_color8 = Blitbuffer.isColor8(color)
+  local is_gray = not color or Blitbuffer.isColor8(color)
 
   debugLog("draw", "style=" .. drawer, "color=" .. tostring(color), debugRect(x, y, w, h))
 
@@ -279,8 +281,53 @@ ReaderView.drawHighlightRect = function(self, bb, _x, _y, rect, drawer, color, d
     paintBorder(x, y, w, h, thick)
   end
 
+  -- ── NOTE MARK: underline / sideline / sidemark ────────────────────────────
+  -- Replicates the original KOReader note_mark block (§6.2 REFERENCIA-TECNICA)
+  -- for custom highlight styles.  The three variants work as follows:
+  --   underline : always black (COLOR_BLACK) — bottom of the highlight rect
+  --   sideline  : vertical line at document margin — same color as the
+  --               highlight in RGB, COLOR_BLACK in grayscale (e-ink)
+  --   sidemark  : pencil icon (self.note_mark_sign) at the sideline position,
+  --               drawn only on the first line of a multi-line highlight
+  -- draw_note_mark: true on the first line, false on subsequent lines, nil
+  -- when the annotation has no note.  The outer guard (note_mark ~= nil and
+  -- draw_note_mark ~= nil) ensures we only draw when a note exists.
   if self.highlight.note_mark ~= nil and draw_note_mark ~= nil then
-    if self.highlight.note_mark == "underline" then paint(x, y + h - 1, w, Size.line.medium) end
+    if self.highlight.note_mark == "underline" then
+      -- Underline note mark: always black to stay visible against any highlight color
+      bb:paintRect(x, y + h - 1, w, Size.line.medium, Blitbuffer.COLOR_BLACK)
+    else
+      -- sideline / sidemark: position depends on page layout
+      local note_mark_pos_x
+      if
+        self.ui.paging
+        or (self.document:getVisiblePageCount() == 1) -- one-page mode
+        or (x < Screen:getWidth() / 2)
+      then -- page 1 in two-page mode
+        note_mark_pos_x = self.note_mark_pos_x1
+      else
+        note_mark_pos_x = self.note_mark_pos_x2
+      end
+      if self.highlight.note_mark == "sideline" then
+        -- Vertical line at the document margin; same color as the highlight.
+        -- In grayscale (e-ink) fall back to black for contrast; in RGB use
+        -- the highlight color, inverting it under night mode.
+        if is_gray then
+          bb:paintRect(note_mark_pos_x, y, self.note_mark_line_w, rect.h, Blitbuffer.COLOR_BLACK)
+        else
+          bb:paintRectRGB32(
+            note_mark_pos_x,
+            y,
+            self.note_mark_line_w,
+            rect.h,
+            Screen.night_mode and color:invert() or color
+          )
+        end
+      elseif self.highlight.note_mark == "sidemark" then
+        -- Pencil icon at the sideline position; only on the first line
+        if draw_note_mark then self.note_mark_sign:paintTo(bb, note_mark_pos_x, y) end
+      end
+    end
   end
 end
 
