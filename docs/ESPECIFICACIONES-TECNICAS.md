@@ -44,12 +44,12 @@ rompe en silencio o con error.
 | `apps/reader/modules/readerhighlight` | `getHighlightStyles()`, hooks de `saveHighlight` y `writePdfAnnotation` | `editHighlightStyle`, `onCycleHighlightStyle`, `getHighlightColor`, tabla `highlight_style` (§6.2-6.6) |
 | `apps/reader/readerui` | `ReaderUI.init` para registrar el menú (dentro de `pcall`) | `self.menu:registerToMainMenu` |
 | `ffi/blitbuffer` | `paintRect`, `paintRectRGB32`, `paintBorder`, `isColor8`, `COLOR_BLACK` | `darkenRect`, `invertRect`, `blendRectRGB32`, `multiplyRectRGB`, `COLOR_GRAY_4` (`COLOR_BLACK` usado activamente en underline + sideline grayscale) |
-| `ui/size` | `Size.line.medium` (se altera temporalmente) | `Size.line.thick` es el que usa el `underscore` nativo (§6.7) — corrección T3 |
+| `ui/size` | `Size.line.medium` (se altera temporalmente) | `Size.line.thick` es el que usa el `underscore` nativo (§6.7) — corrección Fix-3 |
 | `ui/uimanager` | `UIManager:show`, `UIManager:setDirty` | — |
 | `ui/widget/spinwidget` | Diálogo numérico para el grosor | — |
 | `gettext` | Función `_()` de traducción | — |
-| `logger` | Requerido al inicio del archivo (desde T1) para los `pcall` de registro y del menú | `warn`/`info` bajo `[HighlightStyles]` |
-| `device` | `Screen` (`getWidth()`, `night_mode`) — nota de marca (corregido T2) | — |
+| `logger` | Requerido al inicio del archivo (desde Fix-1) para los `pcall` de registro y del menú | `warn`/`info` bajo `[HighlightStyles]` |
+| `device` | `Screen` (`getWidth()`, `night_mode`) — nota de marca (corregido Fix-2) | — |
 
 Globales de KOReader usados:
 
@@ -75,8 +75,8 @@ Claves de KOReader relacionadas que conviene conocer:
 | Clave | Dónde la usa KOReader | Relación con el patch |
 |---|---|---|
 | `highlight_drawer` | `ReaderHighlight:onReadSettings`/`onSaveSettings` (docsettings del documento) | El patch usa el **mismo nombre**; KOReader lo lee para restaurar `saved_drawer` |
-| `highlight_drawing_style` | Menú principal (hold) — estilo **global** por defecto | Coexiste con `highlight_drawer`; ver coherencia en ToDo T10 |
-| `highlight_note_marker` | `ReaderView:init` → `self.highlight.note_mark` | Valores: `underline`, `sideline`, `sidemark`, `nil` — el patch cubre las 3 variantes (corregido en T2) |
+| `highlight_drawing_style` | Menú principal (hold) — estilo **global** por defecto | Coexiste con `highlight_drawer`; ver coherencia en ToDo Fix-10 |
+| `highlight_note_marker` | `ReaderView:init` → `self.highlight.note_mark` | Valores: `underline`, `sideline`, `sidemark`, `nil` — el patch cubre las 3 variantes (corregido en Fix-2) |
 | `highlight_height_pct` | `drawHighlightRect` para `lighten`/`invert` | Los drawers custom no lo aplican (no aplica a subrayados) |
 
 ## 5. Ciclo de vida de carga
@@ -87,7 +87,7 @@ Claves de KOReader relacionadas que conviene conocer:
 4. Se registran los estilos nuevos en la lista que devuelve `getHighlightStyles()` y se conectan los hooks de guardado y el menú.
 5. A partir de ahí, cada vez que KOReader dibuja/guarda un resaltado pasa por el código del patch.
 
-> El paso 4 está protegido con `pcall` desde la corrección T1 (branch
+> El paso 4 está protegido con `pcall` desde la corrección Fix-1 (branch
 > `fix/t1-style-registration-pcall`): si `getHighlightStyles()` falla o no
 > devuelve tabla, se loguea un warning y el patch continúa.
 
@@ -102,7 +102,7 @@ referencia de terreno para las correcciones de `ToDo.md`.
   (prefijo `_`). `rect` llega **ya transformado a coordenadas de pantalla**
   (los callers usan `pageToScreenTransform`). Dibujar con `rect.x/y`
   directamente es correcto **en master**; en versiones antiguas el original
-  sumaba `x + px, y + py` (offsets de margen) — de ahí la corrección T7.
+  sumaba `x + px, y + py` (offsets de margen) — de ahí la corrección Fix-7.
 - Callers: `drawTempHighlight`, `drawPageSavedHighlight`,
   `drawXPointerSavedHighlight`. Pasan `draw_note_mark = item.note and true or
   nil` y, en resaltados multi-línea, solo se marca la **primera línea**
@@ -143,7 +143,7 @@ referencia de terreno para las correcciones de `ToDo.md`.
 - `getHighlightStyleString(style)` recorre la misma tabla para la lista de
   marcadores/libro de notas.
 - Peligro: si en el fork no existe la función, `getHighlightStyles()` devuelve
-  `nil` y el `ipairs` actual (líneas 100-112) falla en el arranque → T1.
+  `nil` y el `ipairs` actual (líneas 100-112) falla en el arranque → Fix-1.
 
 ### 6.3 `ReaderHighlight:saveHighlight(extend_to_sentence)`
 
@@ -154,8 +154,8 @@ referencia de terreno para las correcciones de `ToDo.md`.
 - Añade el item a las anotaciones, emite `AnnotationsModified` y **retorna
   `index`, o `nil` si no había selección válida**.
 - Implicaciones para el hook del patch: el drawer "real" puede estar en
-  `selected_text.drawer` (T4) y el popup solo debe aparecer si hubo resaltado
-  (T5).
+  `selected_text.drawer` (Fix-4) y el popup solo debe aparecer si hubo resaltado
+  (Fix-5).
 
 ### 6.4 `ReaderHighlight:writePdfAnnotation(action, item, content)`
 
@@ -187,7 +187,7 @@ Asignaciones en master:
 
 Consecuencia: `highlight_drawer` (docsettings) y `highlight_drawing_style`
 (global) son fuentes distintas del estilo; el patch escribe `highlight_drawer`
-en `G_reader_settings`, que KOReader sí lee — ver coherencia en T10.
+en `G_reader_settings`, que KOReader sí lee — ver coherencia en Fix-10.
 
 ### 6.6 Estilos y PDF: `ANNOT_TYPE_DRAWER` (round-trip)
 
@@ -203,7 +203,7 @@ local ANNOT_TYPE_DRAWER = {
 Al importar anotaciones PDF, el drawer se deduce del tipo de anotación. El PDF
 estándar **no puede representar** wavy/squiggly/dash/...; al escribir en el
 PDF, KOReader guarda el tipo de anotación, no el drawer custom. Los estilos
-custom solo persisten en los docsettings de KOReader. → T9.
+custom solo persisten en los docsettings de KOReader. → Fix-9.
 
 ### 6.7 `ui/size.lua` — `Size.line`
 
@@ -220,7 +220,7 @@ line = {
 - `underscore` usa **`thick`**; `strikeout` y la marca de nota `underline` usan
   **`medium`**.
 - El envoltorio actual del patch altera solo `Size.line.medium` → en master no
-  afecta al `underscore` (T3).
+  afecta al `underscore` (Fix-3).
 
 ## 7. Restricciones y límites
 
@@ -229,24 +229,24 @@ line = {
 - Solo los estilos presentes en `custom_drawers` son gestionados por el patch; el resto cae al `drawHighlightRect` original.
 - La marca de nota solo se pinta en la **primera línea** de un resaltado multi-línea (comportamiento heredado de master).
 - Los estilos custom no sobreviven a un round-trip con el PDF (§6.6).
-- El ciclo de estilos de KOReader recorre ahora toda la tabla `highlight_style` (9+ entradas) — T10.
+- El ciclo de estilos de KOReader recorre ahora toda la tabla `highlight_style` (9+ entradas) — Fix-10.
 - No introduce archivos externos ni dependencias fuera de los módulos internos de KOReader.
 
 ## 8. Riesgos de compatibilidad y divergencias detectadas
 
 | # | Divergencia detectada | Impacto | Referencia |
 |---|---|---|---|
-| D1 | Registro de estilos sin `pcall` (líneas 100-112) | Si `getHighlightStyles()` no existe en el fork, error al arrancar | ✅ Corregido en T1 (`pcall` + validación de tipo; warning y continuar) |
-| D2 | Marca de nota solo para `underline`; `sideline`/`sidemark` no se dibujan con estilos custom | Marca de nota perdida con los estilos del patch | ✅ Corregido en T2 (underline + sideline + sidemark) |
-| D3 | Grosor del `underscore` altera `Size.line.medium`, pero el original usa `Size.line.thick` | El ajuste de grosor del subrayado nativo **no tiene efecto** en master | T3 |
-| D4 | El patch dibuja con `rect.x/y` e ignora `_x/_y` | Correcto en master; desplazado en forks con el comportamiento antiguo (offsets `x,y`) | T7 |
-| D5 | Hook de `saveHighlight` lee solo `saved_drawer` | Popup con estilo equivocado si el usuario eligió estilo puntual (`selected_text.drawer`) | T4 |
-| D6 | Popup sin comprobar que hubo resaltado | Popup "fantasma" en intentos fallidos | T5 |
-| D7 | `saveHighlight` (paging) llama a `writePdfAnnotation("save")` internamente | Posible doble popup si ambos drawers difieren | T6 |
-| D8 | Firma de `writePdfAnnotation` capturada con `...` | Funcional pero no coincide con `(action, item, content)` | T6 (de paso) |
-| D9 | Bucles por píxel en wavy/squiggly/zigzag/circle | Rendimiento pobre en resaltados anchos en e-ink | T8 |
-| D10 | Estilos custom no representables en PDF (`ANNOT_TYPE_DRAWER`) | Pérdida de estilo al recargar desde el PDF | T9 |
-| D11 | `onCycleHighlightStyle` y global `highlight_drawing_style` no integrados | Coherencia del estilo tras reinicio / ciclo con estilos nuevos | T10 |
+| D1 | Registro de estilos sin `pcall` (líneas 100-112) | Si `getHighlightStyles()` no existe en el fork, error al arrancar | ✅ Corregido en Fix-1 (`pcall` + validación de tipo; warning y continuar) |
+| D2 | Marca de nota solo para `underline`; `sideline`/`sidemark` no se dibujan con estilos custom | Marca de nota perdida con los estilos del patch | ✅ Corregido en Fix-2 (underline + sideline + sidemark) |
+| D3 | Grosor del `underscore` altera `Size.line.medium`, pero el original usa `Size.line.thick` | El ajuste de grosor del subrayado nativo **no tiene efecto** en master | Fix-3 |
+| D4 | El patch dibuja con `rect.x/y` e ignora `_x/_y` | Correcto en master; desplazado en forks con el comportamiento antiguo (offsets `x,y`) | Fix-7 |
+| D5 | Hook de `saveHighlight` lee solo `saved_drawer` | Popup con estilo equivocado si el usuario eligió estilo puntual (`selected_text.drawer`) | Fix-4 |
+| D6 | Popup sin comprobar que hubo resaltado | Popup "fantasma" en intentos fallidos | Fix-5 |
+| D7 | `saveHighlight` (paging) llama a `writePdfAnnotation("save")` internamente | Posible doble popup si ambos drawers difieren | Fix-6 |
+| D8 | Firma de `writePdfAnnotation` capturada con `...` | Funcional pero no coincide con `(action, item, content)` | Fix-6 (de paso) |
+| D9 | Bucles por píxel en wavy/squiggly/zigzag/circle | Rendimiento pobre en resaltados anchos en e-ink | Fix-8 |
+| D10 | Estilos custom no representables en PDF (`ANNOT_TYPE_DRAWER`) | Pérdida de estilo al recargar desde el PDF | Fix-9 |
+| D11 | `onCycleHighlightStyle` y global `highlight_drawing_style` no integrados | Coherencia del estilo tras reinicio / ciclo con estilos nuevos | Fix-10 |
 | D12 | Dependencia de una versión/fork concreta de KOReader | Fallos silenciosos si cambian firmas, nombres de campos o el tamaño de `highlight_style` | §2, §6 |
 
 Reglas generales: conservar los `pcall`, el `if bb.paintBorder then` y el

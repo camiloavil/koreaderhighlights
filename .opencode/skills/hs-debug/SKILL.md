@@ -1,6 +1,6 @@
 ---
 name: hs-debug
-description: Parse, render and pixel-diff the KOReader patch debug log (hs-debug.log, Ob1). Use when debugging or implementing the highlight-style objectives (T11, T12, ...): parse the log into the exact drawing program, render the expected geometry as an image, diff it against a screenshot, and propose a fix. Triggers: "hs-debug.log", "Ob1", depurar/implementar estilos de resaltado, diff por píxel, test.png, comparar geometría con captura.
+description: Parse, render and pixel-diff the KOReader patch debug log (hs-debug.log, Ob1). Use when debugging or implementing the highlight-style objectives (Refactor-11, Refactor-12, ...): parse the log into the exact drawing program, render the expected geometry as an image, diff it against a screenshot, and propose a fix. Triggers: "hs-debug.log", "Ob1", depurar/implementar estilos de resaltado, diff por píxel, test.png, comparar geometría con captura.
 ---
 
 # hs-debug — depurar los objetivos del patch con el log por canales (Ob1)
@@ -9,7 +9,7 @@ El patch `2-highlight-styles.lua` registra exactamente lo que pinta en
 `<data_dir>/hs-debug.log` (objetivo Ob1, ver `docs/OB1_DEBUG_LOG.md`). Este
 skill convierte ese log en el "programa de dibujo" esperado y lo contrasta
 con una captura de pantalla real para diagnosticar y corregir los objetivos
-del patch (T11, T12, ...).
+del patch (Refactor-11, Refactor-12, ...).
 
 El canal `draw` registra: entrada `style=<estilo> color=<color> rect{...}`,
 cada pintado real como `rect{x,y,w,h}`, y `bb.paintBorder` nativo como
@@ -52,9 +52,9 @@ empezar de cero, borrarlo antes de reproducir.
 5. **Diagnóstico**: 
    - Cobertura ~100 % con offset 0 → geometría correcta.
    - Cobertura alta solo con un desplazamiento (dx,dy) → bug de posición/offset
-     (el caso T11).
+     (el caso Refactor-11).
    - Cobertura baja con huecos localizados → trazos que no se pintan (gap de
-     separación, hipótesis T11) o error de forma.
+     separación, hipótesis Refactor-11) o error de forma.
    - Red sobre texto/espacio en el overlay = donde el log esperaba trazo y no
      está pintado.
 6. **Fix**: cambiar el patch, repetir (harness local si aplica, luego repro +

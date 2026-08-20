@@ -15,7 +15,7 @@ The Lua file is **not** executable code on its own: it is loaded by
 KOReader's patch loader at startup and must be copied to a real install as
 `koreader/patches/2-highlight-styles.lua`, then the reader restarted.
 
-Local pre-device verification (used for T1 and Ob1, keep using it):
+Local pre-device verification (used for Fix-1 and Ob1, keep using it):
 - Syntax: `luac -p 2-highlight-styles.lua` (also
   `lua5.1 -e "assert(loadfile('2-highlight-styles.lua'))"`).
 - Formatting: `stylua --check 2-highlight-styles.lua` (config in

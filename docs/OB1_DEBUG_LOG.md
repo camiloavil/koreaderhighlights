@@ -1,7 +1,7 @@
 # OB1 — Log de depuración por canales
 
 > Objetivo **independiente** para depurar los demás objetivos del patch
-> (`2-highlight-styles.lua`, p. ej. T11, T12, ...). Añade una infraestructura
+> (`2-highlight-styles.lua`, p. ej. Refactor-11, Refactor-12, ...). Añade una infraestructura
 > de log que escribe en un archivo dedicado, organizada por **canales** (un
 > canal por objetivo).
 >
@@ -12,7 +12,7 @@
 
 ## Por qué existe
 
-El objetivo T11 (y los futuros T12, T13, T14) necesita medir la **geometría
+El objetivo Refactor-11 (y los futuros Refactor-12, Feat-13, Feat-14) necesita medir la **geometría
 real** que dibuja el patch para poder contrastarla contra capturas de
 pantalla. Sin un log, solo se puede observar el resultado visual y deducir;
 con el log se obtiene el "programa de dibujo" exacto (qué rectángulos se
@@ -77,7 +77,7 @@ border{x=<x>,y=<y>,w=<w>,h=<h>,thick=<t>}
    código). El patch lo lee al cargar: si es `false` ni siquiera abre el
    archivo y `debugLog` retorna de inmediato.
 
-## Canal `draw` (estilos existentes T1-T10)
+## Canal `draw` (estilos existentes Fix-1 a Fix-10)
 
 Instrumenta `ReaderView.drawHighlightRect`:
 
@@ -128,7 +128,7 @@ está implementada en el skill de opencode **`hs-debug`**
 3. Documentar el canal en este archivo.
 
 El canal `t11` (instrumentar `flushRoundedRects`/`drawChainOutline`) se
-añadirá en la rama del objetivo T11 cuando esta absorba Ob1.
+añadirá en la rama del objetivo Refactor-11 cuando esta absorba Ob1.
 
 ## Verificación
 

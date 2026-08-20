@@ -42,10 +42,10 @@ Technical documentation lives in `docs/`:
 
 ## Known issues and limitations
 
-- The native "Underline" thickness override targets `Size.line.medium`, but KOReader master draws the underscore with `Size.line.thick`, so the override currently has no effect there (ToDo T3).
-- Custom styles cannot be represented in the PDF format and don't survive a PDF round-trip (ToDo T9).
-- The patch was developed against a specific KOReader fork: internal APIs may differ in other versions, and some behaviors (screen coordinates, `Size.line`) depend on the installed version (ToDo T7).
-- Pixel-by-pixel rendering loops (wavy/squiggly/zigzag/circle) can be slow on wide highlights (ToDo T8).
+- The native "Underline" thickness override targets `Size.line.medium`, but KOReader master draws the underscore with `Size.line.thick`, so the override currently has no effect there (ToDo Fix-3).
+- Custom styles cannot be represented in the PDF format and don't survive a PDF round-trip (ToDo Fix-9).
+- The patch was developed against a specific KOReader fork: internal APIs may differ in other versions, and some behaviors (screen coordinates, `Size.line`) depend on the installed version (ToDo Fix-7).
+- Pixel-by-pixel rendering loops (wavy/squiggly/zigzag/circle) can be slow on wide highlights (ToDo Fix-8).
 
 ## Planned work
 

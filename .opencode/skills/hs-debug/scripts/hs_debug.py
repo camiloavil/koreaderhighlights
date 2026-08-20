@@ -6,7 +6,7 @@
 
 Parsear el log de depuración del patch (`[HS-DEBUG][<canal>] ...`),
 reconstruir el "programa de dibujo" esperado y contrastarlo con capturas
-de pantalla reales para diagnosticar los objetivos del patch (T11, ...).
+de pantalla reales para diagnosticar los objetivos del patch (Refactor-11, ...).
 
 Subcomandos:
   summary <log>                 resumen por canal / estilo / color / bloque
