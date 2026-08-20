@@ -34,8 +34,8 @@ No hay requisitos de compilación ni dependencias externas: es autocontenido.
 
 ## 3. Dependencias (módulos internos de KOReader)
 
-El patch hace `require(...)` de estos módulos en tiempo de carga (líneas 27-33
-y 338-339). Depende de sus APIs internas; si KOReader las cambia, el patch se
+El patch hace `require(...)` de estos módulos en tiempo de carga (líneas 27-36
+y 428). Depende de sus APIs internas; si KOReader las cambia, el patch se
 rompe en silencio o con error.
 
 | Módulo | Uso actual | Uso previsto para correcciones |
@@ -43,13 +43,13 @@ rompe en silencio o con error.
 | `apps/reader/modules/readerview` | Sobrescribe `ReaderView.drawHighlightRect` | `pageToScreenTransform`, `setupNoteMarkPosition`, campos `self.highlight.*`, `self.note_mark_pos_x1/x2`, `self.note_mark_line_w`, `self.note_mark_sign` (§6.1) |
 | `apps/reader/modules/readerhighlight` | `getHighlightStyles()`, hooks de `saveHighlight` y `writePdfAnnotation` | `editHighlightStyle`, `onCycleHighlightStyle`, `getHighlightColor`, tabla `highlight_style` (§6.2-6.6) |
 | `apps/reader/readerui` | `ReaderUI.init` para registrar el menú (dentro de `pcall`) | `self.menu:registerToMainMenu` |
-| `ffi/blitbuffer` | `paintRect`, `paintRectRGB32`, `paintBorder`, `isColor8`, `COLOR_BLACK` | `darkenRect`, `invertRect`, `blendRectRGB32`, `multiplyRectRGB`, `COLOR_GRAY_4` (referencia, para la marca de nota y drawers nativos) |
+| `ffi/blitbuffer` | `paintRect`, `paintRectRGB32`, `paintBorder`, `isColor8`, `COLOR_BLACK` | `darkenRect`, `invertRect`, `blendRectRGB32`, `multiplyRectRGB`, `COLOR_GRAY_4` (`COLOR_BLACK` usado activamente en underline + sideline grayscale) |
 | `ui/size` | `Size.line.medium` (se altera temporalmente) | `Size.line.thick` es el que usa el `underscore` nativo (§6.7) — corrección T3 |
 | `ui/uimanager` | `UIManager:show`, `UIManager:setDirty` | — |
 | `ui/widget/spinwidget` | Diálogo numérico para el grosor | — |
 | `gettext` | Función `_()` de traducción | — |
 | `logger` | Requerido al inicio del archivo (desde T1) para los `pcall` de registro y del menú | `warn`/`info` bajo `[HighlightStyles]` |
-| `device` | — (no usado) | `Screen` (`getWidth()`, `night_mode`) para replicar la marca de nota completa (corrección T2) |
+| `device` | `Screen` (`getWidth()`, `night_mode`) — nota de marca (corregido T2) | — |
 
 Globales de KOReader usados:
 
@@ -63,8 +63,8 @@ Claves que escribe el patch en `G_reader_settings`:
 
 | Clave | Contenido | Dónde se usa |
 |---|---|---|
-| `fancy_highlight_thickness` | Tabla `{ <thickness_key> = <n> }` con el grosor de cada estilo | Líneas 82, 85-92, 95 |
-| `highlight_drawer` | Último estilo (`drawer`) usado por el usuario | Líneas 83, 263, 267 |
+| `fancy_highlight_thickness` | Tabla `{ <thickness_key> = <n> }` con el grosor de cada estilo | Líneas 128, 131-136, 138 |
+| `highlight_drawer` | Último estilo (`drawer`) usado por el usuario | Líneas 129, 357, 359-361 |
 
 Los grosores se cargan al arrancar y se re-aplican a `LINE_THICKNESS`
 (validando que la clave exista y el valor sea numérico). La tabla se persiste
@@ -76,7 +76,7 @@ Claves de KOReader relacionadas que conviene conocer:
 |---|---|---|
 | `highlight_drawer` | `ReaderHighlight:onReadSettings`/`onSaveSettings` (docsettings del documento) | El patch usa el **mismo nombre**; KOReader lo lee para restaurar `saved_drawer` |
 | `highlight_drawing_style` | Menú principal (hold) — estilo **global** por defecto | Coexiste con `highlight_drawer`; ver coherencia en ToDo T10 |
-| `highlight_note_marker` | `ReaderView:init` → `self.highlight.note_mark` | Valores: `underline`, `sideline`, `sidemark`, `nil` — el patch solo cubre `underline` (ToDo T2) |
+| `highlight_note_marker` | `ReaderView:init` → `self.highlight.note_mark` | Valores: `underline`, `sideline`, `sidemark`, `nil` — el patch cubre las 3 variantes (corregido en T2) |
 | `highlight_height_pct` | `drawHighlightRect` para `lighten`/`invert` | Los drawers custom no lo aplican (no aplica a subrayados) |
 
 ## 5. Ciclo de vida de carga
@@ -237,7 +237,7 @@ line = {
 | # | Divergencia detectada | Impacto | Referencia |
 |---|---|---|---|
 | D1 | Registro de estilos sin `pcall` (líneas 100-112) | Si `getHighlightStyles()` no existe en el fork, error al arrancar | ✅ Corregido en T1 (`pcall` + validación de tipo; warning y continuar) |
-| D2 | Marca de nota solo para `underline`; `sideline`/`sidemark` no se dibujan con estilos custom | Marca de nota perdida con los estilos del patch | T2 |
+| D2 | Marca de nota solo para `underline`; `sideline`/`sidemark` no se dibujan con estilos custom | Marca de nota perdida con los estilos del patch | ✅ Corregido en T2 (underline + sideline + sidemark) |
 | D3 | Grosor del `underscore` altera `Size.line.medium`, pero el original usa `Size.line.thick` | El ajuste de grosor del subrayado nativo **no tiene efecto** en master | T3 |
 | D4 | El patch dibuja con `rect.x/y` e ignora `_x/_y` | Correcto en master; desplazado en forks con el comportamiento antiguo (offsets `x,y`) | T7 |
 | D5 | Hook de `saveHighlight` lee solo `saved_drawer` | Popup con estilo equivocado si el usuario eligió estilo puntual (`selected_text.drawer`) | T4 |

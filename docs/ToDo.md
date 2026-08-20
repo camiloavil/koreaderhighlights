@@ -8,7 +8,7 @@
 > estimada de implementación.
 >
 > Los números de línea del patch corresponden a la versión actual
-> (440 líneas). La documentación de apoyo está en
+> (487 líneas). La documentación de apoyo está en
 > `REFERENCIA-TECNICA.md`, `ESPECIFICACIONES-TECNICAS.md` y
 > `OB1_DEBUG_LOG.md`.
 
@@ -20,9 +20,9 @@
 - **Problema:** Las líneas 100-112 llamaban a `ReaderHighlight.getHighlightStyles()` y recorrían el resultado con `ipairs` **sin ninguna guarda**. Si en el fork la función devuelve `nil` o una estructura distinta, el patch lanza un error en tiempo de carga y puede impedir que KOReader arranque. Era el único punto de arranque sin protección (el menú de Tools sí está envuelto en `pcall`).
 - **Solución aplicada:** El registro se envuelve ahora en `pcall` con validación de tipo (`type(highlight_styles) == "table"`); ante fallo se loguea `logger.warn("[HighlightStyles] Could not register highlight styles: ...")` y el resto del patch sigue activo. `logger` se requiere al inicio del archivo y se eliminaron los `require("logger")` duplicados del bloque del menú. Verificado con un harness de stubs (nominal / `nil` / función ausente) y `luac -p`. Firma: `fix/t1-style-registration-pcall`.
 
-### T2. Marca de nota (note_mark) incompleta en estilos custom `[MEDIA]`
+### ~~T2. Marca de nota (note_mark) incompleta en estilos custom~~ `[MEDIA]` — COMPLETADO
 - **Problema:** El bloque de las líneas 233-237 solo dibuja la marca de nota cuando `note_mark == "underline"`. El `drawHighlightRect` original de KOReader también soporta **`sideline`** (línea lateral) y **`sidemark`** (símbolo), usando `note_mark_pos_x`/`note_mark_line_w`. Con los estilos custom, esas dos marcas simplemente desaparecen. Además el patch dibuja la marca en `color`, mientras el original la dibuja siempre en negro.
-- **Objetivo:** Replicar el bloque de marca de nota del original (rama `else` con sideline/sidemark) dentro de la rama custom, respetando `self.note_mark_pos_x`/`self.note_mark_pos_x2` y dibujando en negro la variante "underline".
+- **Solución aplicada:** Añadido `local Screen = require("device").screen` (línea 36) y `local is_gray` (línea 183). El bloque de 3 líneas (solo underline en color) se reemplazó por el bloque completo de ~48 líneas (líneas 284-331) con las 3 variantes: `underline` (COLOR_BLACK siempre), `sideline` (COLOR_BLACK en grayscale, color del highlight en RGB con night_mode invert), `sidemark` (`self.note_mark_sign:paintTo` solo en primera línea). Bloque con comentarios descriptivos explicando cada variante.
 
 ### T3. El grosor del subrayado nativo apunta a la constante equivocada `[ALTA]`
 - **Problema:** El envoltorio de las líneas 240-252 ajusta temporalmente `Size.line.medium` para aplicar el grosor al estilo `underscore`. En el KOReader actual (master) el drawer `underscore` dibuja con **`Size.line.thick`** (`scaleBySize(1.5)`), no `Size.line.medium` (`scaleBySize(1)`); por tanto el ajuste **no tiene ningún efecto** en master. En el fork donde se desarrolló puede que usara `Size.line.medium`, pero contra master queda roto en silencio. Además, el `medium` alterado sí afecta a otras cosas (p. ej. la marca de nota).

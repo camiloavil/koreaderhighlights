@@ -1,6 +1,6 @@
 # Referencia Técnica — variables, funciones y mecánica del patch
 
-> Documenta `2-highlight-styles.lua` (415 líneas). Los números de línea
+> Documenta `2-highlight-styles.lua` (487 líneas). Los números de línea
 > se refieren a la versión actual del archivo.
 >
 > Contraste con el código real de KOReader (master) en
@@ -24,23 +24,23 @@
 
 ### 1.2 Configuración de estilos
 
-- **`LINE_THICKNESS`** (líneas 40-50): tabla con el grosor por defecto de cada
+- **`LINE_THICKNESS`** (líneas 88-98): tabla con el grosor por defecto de cada
   estilo (todos a `2`). Se **muta en tiempo de carga** con los valores
   guardados y en cada cambio desde los diálogos. Claves:
   `underline, wavy, squiggly, dash, dot, double_underline, zigzag, circle, rectangle`.
-- **`STYLE_OPTIONS`** (líneas 61-71): lista de entradas `{ key, label,
+- **`STYLE_OPTIONS`** (líneas 109-119): lista de entradas `{ key, label,
   thickness_key }`. `key` es el identificador interno del estilo en KOReader;
   `label` (traducida con `_()`) es el nombre mostrado; `thickness_key`
   indica la clave de `LINE_THICKNESS` asociada. Esta tabla **registra** los
   estilos en el selector de KOReader.
-- **`THICKNESS_BY_DRAWER`** (líneas 73-78): mapa `drawer key → thickness_key`,
+- **`THICKNESS_BY_DRAWER`** (líneas 121-124): mapa `drawer key → thickness_key`,
   construido automáticamente a partir de `STYLE_OPTIONS`. Se usa para saber si
   un estilo tiene grosor ajustable.
-- **`custom_drawers`** (líneas 117-120): conjunto de los 8 estilos que el
+- **`custom_drawers`** (líneas 164-173): conjunto de los 8 estilos que el
   patch dibuja él mismo. Todo lo que no esté aquí **cae** al
   `drawHighlightRect` original.
 
-### 1.3 Claves de persistencia (líneas 82-83)
+### 1.3 Claves de persistencia (líneas 128-129)
 
 | Variable | Valor | Nota |
 |---|---|---|
@@ -51,15 +51,17 @@
 
 | Variable | Línea | Descripción |
 |---|---|---|
-| `saved_thickness` | 85 | Tabla leída de settings al arrancar; se mezcla sobre `LINE_THICKNESS` validando claves y tipos |
-| `orig_drawHighlightRect` | 115 | El `drawHighlightRect` **original** de `ReaderView` (antes del 1er reemplazo) |
-| `orig_drawHighlightRect2` | 241 | El método ya parcheado (referencia para el 2º envoltorio, que gestiona el grosor del `underscore` nativo). ⚠️ En master el `underscore` usa `Size.line.thick`, no `medium` → el ajuste actual no surte efecto (T3) |
-| `last_seen_drawer` | 263 | Último estilo usado (para no abrir el popup de grosor repetidamente). Solo se actualiza vía los hooks; inicializado desde settings |
-| `orig_saveHighlight` | 308 | `saveHighlight` original de `ReaderHighlight` |
-| `orig_writePdfAnnotation` | 321 | `writePdfAnnotation` original de `ReaderHighlight` |
-| `THICKNESS_MENU_ORDER` | 341-351 | Orden y etiquetas del submenú de grosor en Tools > More Tools |
-| `orig_ReaderUI_init` | 390 | `ReaderUI.init` original |
-| `ok_menu`, `menu_err` | 337, 402 | Resultado del `pcall` del registro del menú |
+| `Screen` | 36 | `require("device").screen` — usado para `getWidth()` (lógica de posición x en nota de marca) y `night_mode` (inversión de color en sideline RGB) |
+| `is_gray` | 183 | `not color or Blitbuffer.isColor8(color)` — usado en la rama sideline de la nota de marca para decidir `paintRect` vs `paintRectRGB32` |
+| `saved_thickness` | 131 | Tabla leída de settings al arrancar; se mezcla sobre `LINE_THICKNESS` validando claves y tipos |
+| `orig_drawHighlightRect` | 162 | El `drawHighlightRect` **original** de `ReaderView` (antes del 1er reemplazo) |
+| `orig_drawHighlightRect2` | 335 | El método ya parcheado (referencia para el 2º envoltorio, que gestiona el grosor del `underscore` nativo). ⚠️ En master el `underscore` usa `Size.line.thick`, no `medium` → el ajuste actual no surte efecto (T3) |
+| `last_seen_drawer` | 357 | Último estilo usado (para no abrir el popup de grosor repetidamente). Solo se actualiza vía los hooks; inicializado desde settings |
+| `orig_saveHighlight` | 398 | `saveHighlight` original de `ReaderHighlight` |
+| `orig_writePdfAnnotation` | 411 | `writePdfAnnotation` original de `ReaderHighlight` |
+| `THICKNESS_MENU_ORDER` | 430-440 | Orden y etiquetas del submenú de grosor en Tools > More Tools |
+| `orig_ReaderUI_init` | 475 | `ReaderUI.init` original |
+| `ok_menu`, `menu_err` | 427, 487 | Resultado del `pcall` del registro del menú |
 
 ## 2. Funciones
 
@@ -67,32 +69,32 @@
 
 | Función | Línea | Descripción |
 |---|---|---|
-| `persistThicknessSettings()` | 94-96 | Guarda `LINE_THICKNESS` completo en `G_reader_settings` bajo `fancy_highlight_thickness` |
-| `persistDrawer(drawer)` | 265-269 | Guarda el último estilo usado bajo `highlight_drawer` |
-| `maybeOfferThicknessPicker(drawer, dirty_target)` | 271-306 | Si el estilo cambió respecto a `last_seen_drawer` y tiene `thickness_key`, muestra un `SpinWidget` (1-12) cuyo `callback` actualiza `LINE_THICKNESS`, persiste y marca la pantalla como sucia (`UIManager:setDirty`). ⚠️ `last_seen_drawer` se actualiza aquí, pero el drawer que recibe depende de los hooks (T4/T5/T6) |
-| `showThicknessPickerFromMenu(thickness_key, label)` | 353-367 | Igual que el anterior pero sin persistencia de drawer ni redibujado; se invoca desde el menú |
-| `ThicknessMenu:addToMainMenu(menu_items)` | 370-388 | Registra la entrada `Highlight Style Thickness` en el menú principal (Tools > More Tools) |
+| `persistThicknessSettings()` | 138 | Guarda `LINE_THICKNESS` completo en `G_reader_settings` bajo `fancy_highlight_thickness` |
+| `persistDrawer(drawer)` | 359-361 | Guarda el último estilo usado bajo `highlight_drawer` |
+| `maybeOfferThicknessPicker(drawer, dirty_target)` | 363-396 | Si el estilo cambió respecto a `last_seen_drawer` y tiene `thickness_key`, muestra un `SpinWidget` (1-12) cuyo `callback` actualiza `LINE_THICKNESS`, persiste y marca la pantalla como sucia (`UIManager:setDirty`). ⚠️ `last_seen_drawer` se actualiza aquí, pero el drawer que recibe depende de los hooks (T4/T5/T6) |
+| `showThicknessPickerFromMenu(thickness_key, label)` | 442-456 | Igual que el anterior pero sin persistencia de drawer ni redibujado; se invoca desde el menú |
+| `ThicknessMenu:addToMainMenu(menu_items)` | 459-473 | Registra la entrada `Highlight Style Thickness` en el menú principal (Tools > More Tools) |
 
 ### 2.2 Closures de dibujo (dentro de `drawHighlightRect`)
 
 | Closure | Línea | Descripción |
 |---|---|---|
-| `paint(px, py, pw, ph)` | 131-137 | Dibuja un rectángulo relleno usando `bb:paintRect` (color 8-bit) o `bb:paintRectRGB32` (resto), según `Blitbuffer.isColor8(color)`. ⚠️ No aplica offsets `_x/_y` (correcto en master; ver T7) |
-| `paintBorder(bx, by, bw, bh, thick)` | 139-148 | Borde: usa `bb.paintBorder` si existe; si no, dibuja 4 rectángulos (superior, inferior, izquierdo, derecho) |
+| `paint(px, py, pw, ph)` | 187-194 | Dibuja un rectángulo relleno usando `bb:paintRect` (color 8-bit) o `bb:paintRectRGB32` (resto), según `Blitbuffer.isColor8(color)`. ⚠️ No aplica offsets `_x/_y` (correcto en master; ver T7) |
+| `paintBorder(bx, by, bw, bh, thick)` | 196-206 | Borde: usa `bb.paintBorder` si existe; si no, dibuja 4 rectángulos (superior, inferior, izquierdo, derecho) |
 
 ### 2.3 Hooks sobre KOReader (monkey-patches)
 
 | Hook | Línea | Qué hace | Corrección asociada |
 |---|---|---|---|
-| `ReaderView.drawHighlightRect(self, bb, _x, _y, rect, drawer, color, draw_note_mark)` (1º) | 122-238 | Dibuja los estilos custom. Firma **debe** coincidir con la de KOReader (en master `_x, _y` se ignoran y `rect` llega en coords. de pantalla). Los estilos no custom delegan en `orig_drawHighlightRect`. Al final dibuja el marcador de nota, pero **solo la variante `underline` y en `color`** | T2 (marca completa), T7 (coords) |
-| `ReaderView.drawHighlightRect` (2º envoltorio) | 242-252 | Para `drawer == "underscore"`, ajusta temporalmente `Size.line.medium` al grosor elegido, llama al método parcheado con `pcall` y restaura el valor. ⚠️ Debe apuntar a `Size.line.thick` (el que usa el `underscore` nativo) y restaurar también `medium` | T3 |
-| `ReaderHighlight.saveHighlight` | 310-319 | Llama al original; si el resaltado guardado tiene `saved_drawer`, persiste el estilo y ofrece el selector de grosor. ⚠️ Ignora `selected_text.drawer`; dispara aunque no se haya creado resaltado | T4, T5 |
-| `ReaderHighlight.writePdfAnnotation` | 323-331 | Llama al original; si `item.drawer` existe y `action == "save"`, persiste el estilo y ofrece el selector. ⚠️ `saveHighlight` lo invoca internamente en paging → posible doble popup | T6 |
-| `ReaderUI.init` | 391-399 | Llama al original y registra `ThicknessMenu` con `self.menu:registerToMainMenu(...)` si está disponible | — |
+| `ReaderView.drawHighlightRect(self, bb, _x, _y, rect, drawer, color, draw_note_mark)` (1º) | 175-332 | Dibuja los estilos custom. Firma **debe** coincidir con la de KOReader (en master `_x, _y` se ignoran y `rect` llega en coords. de pantalla). Los estilos no custom delegan en `orig_drawHighlightRect`. Al final dibuja la marca de nota completa: `underline` (COLOR_BLACK), `sideline` (color del highlight, grayscale usa COLOR_BLACK) y `sidemark` (icono de lápiz). ✅ T2 implementado | T2 (marca completa), T7 (coords) |
+| `ReaderView.drawHighlightRect` (2º envoltorio) | 334-346 | Para `drawer == "underscore"`, ajusta temporalmente `Size.line.medium` al grosor elegido, llama al método parcheado con `pcall` y restaura el valor. ⚠️ Debe apuntar a `Size.line.thick` (el que usa el `underscore` nativo) y restaurar también `medium` | T3 |
+| `ReaderHighlight.saveHighlight` | 398-409 | Llama al original; si el resaltado guardado tiene `saved_drawer`, persiste el estilo y ofrece el selector de grosor. ⚠️ Ignora `selected_text.drawer`; dispara aunque no se haya creado resaltado | T4, T5 |
+| `ReaderHighlight.writePdfAnnotation` | 411-421 | Llama al original; si `item.drawer` existe y `action == "save"`, persiste el estilo y ofrece el selector. ⚠️ `saveHighlight` lo invoca internamente en paging → posible doble popup | T6 |
+| `ReaderUI.init` | 475-484 | Llama al original y registra `ThicknessMenu` con `self.menu:registerToMainMenu(...)` si está disponible | — |
 
 ## 3. Cómo aplica el patch los cambios
 
-### 3.1 Registro de estilos en el selector (líneas 100-112)
+### 3.1 Registro de estilos en el selector (líneas 145-158)
 Obtiene la lista viva `highlight_styles = ReaderHighlight.getHighlightStyles()`
 y, para cada entrada de `STYLE_OPTIONS` cuyo `key` aún no exista, inserta
 `{ opt.label, opt.key }`. Como la lista es la misma tabla local
@@ -106,25 +108,25 @@ styles: ...")` y el patch continúa cargando. `logger` se requiere al inicio
 del archivo (junto a los demás `require`), y se eliminaron los
 `require("logger")` duplicados del bloque del menú.
 
-### 3.2 Dibujo de los estilos (líneas 122-238)
+### 3.2 Dibujo de los estilos (líneas 175-332)
 Cada estilo custom es un branch en el `drawHighlightRect` parcheado:
 
-- **wavy** / **squiggly** (150-166): pinta columna a columna, desplazando `dy =
+- **wavy** / **squiggly** (208-223): pinta columna a columna, desplazando `dy =
   floor(sin(i/wave_w·π)·wave_h + 0.5)` desde `cy = y + h - 2`.
-- **dash** / **dot** (168-182): barrido `for i = 0, w, dash_len+gap_len`
+- **dash** / **dot** (224-237): barrido `for i = 0, w, dash_len+gap_len`
   pintando trazos de longitud limitada (`math.min`) en `y + h - thick`.
-- **double_underline** (184-187): dos rectángulos horizontales separados por
+- **double_underline** (238-241): dos rectángulos horizontales separados por
   `DOUBLE_UNDERLINE_GAP`.
-- **zigzag** (189-203): onda triangular: `phase = i % (zig_w*2)`, sube en la
+- **zigzag** (242-256): onda triangular: `phase = i % (zig_w*2)`, sube en la
   primera mitad y baja en la segunda, centrado con `- floor(zig_h/2)`.
-- **circle** (205-226): elipse parametrizada (`steps = max(24, floor(w/3))`)
+- **circle** (257-278): elipse parametrizada (`steps = max(24, floor(w/3))`)
   con interpolación lineal entre puntos consecutivos para evitar huecos; pinta
   manchas `thick × thick`. El rectángulo completo (`w,h` del resaltado) hace
   que abarque todo el alto de línea y tape texto; coste alto (T8, T11).
-- **rectangle** (228-231): `paintBorder(x, y, w, h, thick)` — borde completo,
+- **rectangle** (279-281): `paintBorder(x, y, w, h, thick)` — borde completo,
   con el borde superior sobre el texto (T12).
 
-### 3.3 Grosor del subrayado nativo (líneas 240-252)
+### 3.3 Grosor del subrayado nativo (líneas 334-346)
 El 2º envoltorio sobrescribe temporalmente el global `Size.line.medium` con
 `LINE_THICKNESS.underline` mientras dibuja el `underscore`, y lo restaura con
 `pcall`. **Problema verificado:** en master el `underscore` dibuja con
@@ -133,7 +135,7 @@ solo `medium` no cambia el grosor del subrayado (T3). La funcionalidad
 correcta debe sobrescribir **`Size.line.thick`** (y `medium`, para la nota)
 dentro del `pcall` y restaurar ambos.
 
-### 3.4 Auto-popup de grosor al cambiar de estilo (líneas 254-331)
+### 3.4 Auto-popup de grosor al cambiar de estilo (líneas 348-421)
 En vez de rastrear el menú (frágil), el patch engancha los **dos puntos
 donde KOReader realmente confirma un estilo**: `saveHighlight` (resaltado
 nuevo) y `writePdfAnnotation` (actualización de uno existente). Solo abre el
@@ -147,7 +149,7 @@ ambos difieren → **dos popups** (T6). Además `saved_drawer` no refleja un
 estilo puntual elegido en el selector de aviso (`selected_text.drawer`) → popup
 con estilo equivocado (T4).
 
-### 3.5 Menú de respaldo (líneas 337-404)
+### 3.5 Menú de respaldo (líneas 427-487)
 Un `pcall` intenta registrar `Tools > More Tools > Highlight Style Thickness`
 enganchando `ReaderUI.init`. Si el menú no está disponible (`self.menu`), solo
 escribe un `logger.warn`; si el `pcall` falla, loguea el error y el resto del
@@ -211,28 +213,22 @@ Antes de tocar nada, verificar contra la versión real de KOReader instalada
   devuelve `nil`, y función ausente (warning + patch vivo). El harness falla
   contra la versión pre-fix con el error real de `ipairs`.
 
-### T2 — Marca de nota completa (underline + sideline + sidemark)
-**Funcionalidades necesarias:**
-- Replicar el bloque original de nota en la rama custom (código de referencia
-  en §6.2) con el mismo orden de prioridad: `underline` > `sideline` > `sidemark`.
-- Necesita estos campos/funcionalidades del `ReaderView` (ya existen en master):
-  `self.note_mark_pos_x1/x2` (según página, ver lógica de `self.ui.paging`,
-  `self.document:getVisiblePageCount()`, y `x < Screen:getWidth() / 2`),
-  `self.note_mark_line_w`, `self.note_mark_sign` (IconWidget).
-- Requiere `local Screen = require("device").screen` para `getWidth()` y
-  `night_mode`.
-- La variante `underline` debe pintarse en **negro fijo**
-  (`Blitbuffer.COLOR_BLACK`), no con `color`.
-- `sideline`: en gris → negro; en color → `Screen.night_mode and color:invert() or color`.
-- `sidemark`: `self.note_mark_sign:paintTo(bb, note_mark_pos_x, y)` con guarda
-  `if draw_note_mark and self.note_mark_sign then`.
-- Mantener el comportamiento de "solo primera línea": KOReader ya pasa
-  `draw_note_mark = false` en las líneas siguientes; no alterar la condición
-  exterior `self.highlight.note_mark ~= nil and draw_note_mark ~= nil`.
+### T2 — Marca de nota completa (underline + sideline + sidemark) — ✅ IMPLEMENTADO
+**Estado:**
+- Añadido `local Screen = require("device").screen` (línea 36).
+- Añadido `local is_gray = not color or Blitbuffer.isColor8(color)` (línea 183).
+- El bloque de 3 líneas (solo underline en `color`) se reemplazó por el bloque
+  completo de ~48 líneas (líneas 284-331) con las 3 variantes:
+  - `underline`: siempre `COLOR_BLACK` en la parte inferior del rectángulo.
+  - `sideline`: `COLOR_BLACK` en grayscale (e-ink), color del highlight en RGB
+    con `night_mode` invert.
+  - `sidemark`: `self.note_mark_sign:paintTo(bb, ...)` solo en la primera línea.
+- Bloque con comentarios descriptivos explicando cada variante y la semántica
+  de `draw_note_mark` (true en primera línea, false en siguientes, nil sin nota).
 
 ### T3 — Grosor del `underscore` nativo (apuntar a `Size.line.thick`)
 **Funcionalidades necesarias:**
-- En el 2º envoltorio (líneas 242-252), sobrescribir **`Size.line.thick`**
+- En el 2º envoltorio (líneas 334-346), sobrescribir **`Size.line.thick`**
   (usado por el drawer `underscore`) además de `Size.line.medium` (usado por
   la marca de nota), y restaurar ambos tras el `pcall`.
 - Antes de la corrección, confirmar en el fork instalado qué constante usa su
@@ -241,7 +237,7 @@ Antes de tocar nada, verificar contra la versión real de KOReader instalada
 
 ### T4 — Drawer real para el popup (`selected_text.drawer`)
 **Funcionalidades necesarias:**
-- En el hook de `saveHighlight` (líneas 310-319), derivar el drawer como KOReader:
+- En el hook de `saveHighlight` (líneas 398-409), derivar el drawer como KOReader:
   `local drawer = (self.selected_text and self.selected_text.drawer) or self.view.highlight.saved_drawer`.
 - Persistir y ofrecer el picker con **ese** drawer, no solo `saved_drawer`.
 
@@ -267,7 +263,7 @@ Antes de tocar nada, verificar contra la versión real de KOReader instalada
 - Verificar en el fork si su `drawHighlightRect` original suma `x, y` a `rect`
   (comportamiento antiguo) o usa `rect` directamente (comportamiento master,
   donde `_x, _y` están sin usar).
-- Si el fork suma offsets: modificar el closure `paint` (línea 131) para
+- Si el fork suma offsets: modificar el closure `paint` (línea 187) para
   pintar en `x + px, y + py` usando los `_x, _y` recibidos, y ajustar también
   la marca de nota y `paintBorder`.
 - Documentar la decisión (master vs. fork) en el README/ESPECIFICACIONES.
@@ -303,7 +299,7 @@ Antes de tocar nada, verificar contra la versión real de KOReader instalada
 ### T11 — Estilo `circle`: revisar requisito, modificarlo e implementar
 **Funcionalidades necesarias:**
 - **Identificación del requisito actual:** elipse inscrita en todo el
-  `rect` (`cx, cy = x + w/2, y + h/2`, `rx = w/2, ry = h/2`, líneas 205-226);
+  `rect` (`cx, cy = x + w/2, y + h/2`, `rx = w/2, ry = h/2`, líneas 257-278);
   abarca todo el alto de línea (tapa texto) y es el dibujo más costoso.
 - **Redefinir el requisito:** elegir y fijar una especificación (p. ej.
   circunferencia de tamaño fijo proporcional al cuerpo de texto situada al
@@ -316,7 +312,7 @@ Antes de tocar nada, verificar contra la versión real de KOReader instalada
 ### T12 — Estilo `rectangle`: revisar requisito, modificarlo e implementar
 **Funcionalidades necesarias:**
 - **Identificación del requisito actual:** `paintBorder(x, y, w, h, thick)`
-  (líneas 228-231) pinta un borde completo; el lado **superior queda encima
+  (líneas 279-281) pinta un borde completo; el lado **superior queda encima
   del texto** y con grosor máximo invade la línea.
 - **Redefinir el requisito:** p. ej. solo borde inferior + esquinas, o caja
   alineada a la línea de base sin tapa sobre el texto. Revisar el fallback de
