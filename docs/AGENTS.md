@@ -2,24 +2,30 @@
 
 ## What this is
 
-A single-file KOReader patch (`2-highlight-styles.lua`) that adds 8
-highlight/underline styles (wavy, squiggly, dash, dot, double underline,
-zig-zag, circle, rectangle) plus per-style adjustable thickness to KOReader.
+A KOReader patch that adds 8 highlight/underline styles (wavy, squiggly,
+dash, dot, double underline, zig-zag, circle, rectangle) plus per-style
+adjustable thickness to KOReader. Consists of two files:
+
+- `2-devlogs.lua` — per-channel dev log infrastructure (reusable module)
+- `2-highlight-styles.lua` — highlight style definitions and drawing
+
 Supporting docs live in `docs/` (`REFERENCIA-TECNICA.md`,
-`ESPECIFICACIONES-TECNICAS.md`, `ToDo.md`, `OB1_DEBUG_LOG.md`).
+`ESPECIFICACIONES-TECNICAS.md`, `ToDo.md`, `DEBUG.md`, `feat-ob1-debug-log.md`).
 
 ## No build/test/lint exists
 
 There is no tooling, test framework, CI, or standalone runner in the repo.
-The Lua file is **not** executable code on its own: it is loaded by
+The Lua files are **not** executable code on their own: they are loaded by
 KOReader's patch loader at startup and must be copied to a real install as
-`koreader/patches/2-highlight-styles.lua`, then the reader restarted.
+`koreader/patches/2-devlogs.lua` and `koreader/patches/2-highlight-styles.lua`,
+then the reader restarted. Use `./bin/install-patches.sh` to automate this.
+See `docs/DEBUG.md` for the complete debugging workflow.
 
-Local pre-device verification (used for Fix-1 and Ob1, keep using it):
-- Syntax: `luac -p 2-highlight-styles.lua` (also
-  `lua5.1 -e "assert(loadfile('2-highlight-styles.lua'))"`).
-- Formatting: `stylua --check 2-highlight-styles.lua` (config in
-  repo-level `stylua.toml`; `stylua` binary lives under
+Local pre-device verification (used for T1 and Ob1, keep using it):
+- Syntax: `luac -p 2-devlogs.lua && luac -p 2-highlight-styles.lua` (also
+  `lua5.1 -e "assert(loadfile('2-devlogs.lua'))"`).
+- Formatting: `stylua --check 2-devlogs.lua && stylua --check 2-highlight-styles.lua`
+  (config in repo-level `stylua.toml`; `stylua` binary lives under
   `~/.local/share/nvim/mason/bin/stylua`).
 - A throwaway stub harness in `/tmp/opencode/` that preloads
   `package.loaded` with stub KOReader modules (`readerview`,
@@ -32,8 +38,13 @@ Final verification is manual on-device.
 
 ## How it works (keep these in sync)
 
-- The patch monkey-patches KOReader internals by `require(...)` at load time:
-  `ReaderView.drawHighlightRect`, `ReaderHighlight.saveHighlight`,
+- `2-devlogs.lua` provides the per-channel dev log infrastructure: the
+  `registerChannel()` function, level functions `debug/info/warn/error`,
+  and serializers `debugRect`/`debugBorder`. It registers itself in
+  `package.loaded["2-devlogs"]` so other patches can `require("2-devlogs")`.
+  See `docs/feat-ob1-debug-log.md` for details.
+- `2-highlight-styles.lua` monkey-patches KOReader internals by `require(...)`
+  at load time: `ReaderView.drawHighlightRect`, `ReaderHighlight.saveHighlight`,
   `ReaderHighlight.writePdfAnnotation`, and `ReaderUI.init` (for the
   Tools > More Tools > Highlight Style Thickness menu). It also mutates
   `ReaderHighlight.getHighlightStyles()`.
@@ -46,13 +57,12 @@ Final verification is manual on-device.
 - Thickness is persisted in `G_reader_settings` under
   `fancy_highlight_thickness`; the last-used style under `highlight_drawer`.
   Max thickness is 12 (`value_max = 12`), min 1.
-- The patch has a per-channel debug log (Ob1, see `OB1_DEBUG_LOG.md`): the
-  `DEBUG` block at the top of the file (master switch + `channels` map)
-  writes `[HS-DEBUG][<channel>] ...` lines to `<data_dir>/hs-debug.log`
-  via `debugLog(channel, ...)`. The `draw` channel instruments
-  `drawHighlightRect` (style/rect on entry, every `paint` as `rect{...}`,
-  native `bb.paintBorder` as `border{...}`). Disable via
-  `DEBUG.enabled = false` or `highlight_styles_debug = false` in settings.
+- The patch has a per-channel dev log (Ob1, see `feat-ob1-debug-log.md`):
+  `2-devlogs.lua` writes `[<LEVEL>] ...`
+  lines to `<data_dir>/devlogs/<channel>.log` via `debug(channel, ...)`.
+  Each patch registers its own channel with `registerChannel()`.
+  The `draw` channel instruments `drawHighlightRect` (style/rect on entry,
+  every `paint` as `rect{...}`, native `bb.paintBorder` as `border{...}`).
   Cheap arguments can be passed as thunks (`function() ... end`) so they are
   only evaluated when the channel is active.
 - The debug workflow is automated by the project-level opencode skill
@@ -68,10 +78,11 @@ Final verification is manual on-device.
   signature, `paintRect`/`paintRectRGB32`), the patch silently breaks.
   Keep the `pcall` guards and feature checks (`if bb.paintBorder then`),
   and don't assume APIs the original code didn't already rely on.
-- Keep the file self-contained: no external files or dependencies.
-  README: "This is a single, self-contained patch."
+- Keep both files self-contained: no external dependencies beyond KOReader
+  internals. `2-devlogs.lua` only requires `datastorage`.
 - Keep the filename prefix `2-` (KOReader patch loader picks up numbered
-  `patches/*.lua` files).
+  `patches/*.lua` files). `2-devlogs.lua` must sort before
+  `2-highlight-styles.lua` (natsort: d < h).
 
 ## Style notes
 

@@ -1,15 +1,16 @@
 ---
 name: hs-debug
-description: Parse, render and pixel-diff the KOReader patch debug log (hs-debug.log, Ob1). Use when debugging or implementing the highlight-style objectives (Refactor-11, Refactor-12, ...): parse the log into the exact drawing program, render the expected geometry as an image, diff it against a screenshot, and propose a fix. Triggers: "hs-debug.log", "Ob1", depurar/implementar estilos de resaltado, diff por píxel, test.png, comparar geometría con captura.
+description: Parse, render and pixel-diff the KOReader patch dev log (devlogs/, Ob1). Use when debugging or implementing the highlight-style objectives (T11, T12, ...): parse the log into the exact drawing program, render the expected geometry as an image, diff it against a screenshot, and propose a fix. Triggers: "devlogs", "Ob1", depurar/implementar estilos de resaltado, diff por píxel, test.png, comparar geometría con captura.
 ---
 
 # hs-debug — depurar los objetivos del patch con el log por canales (Ob1)
 
-El patch `2-highlight-styles.lua` registra exactamente lo que pinta en
-`<data_dir>/hs-debug.log` (objetivo Ob1, ver `docs/OB1_DEBUG_LOG.md`). Este
+El módulo `2-devlogs.lua` (infraestructura de log) y el patch
+`2-highlight-styles.lua` escriben exactamente lo que pinta en
+`<data_dir>/devlogs/<channel>.log` (objetivo Ob1, ver `docs/feat-ob1-debug-log.md`). Este
 skill convierte ese log en el "programa de dibujo" esperado y lo contrasta
 con una captura de pantalla real para diagnosticar y corregir los objetivos
-del patch (Refactor-11, Refactor-12, ...).
+del patch (T11, T12, ...).
 
 El canal `draw` registra: entrada `style=<estilo> color=<color> rect{...}`,
 cada pintado real como `rect{x,y,w,h}`, y `bb.paintBorder` nativo como
@@ -28,18 +29,18 @@ El script es un *uv script* (metadatos PEP 723, stdlib puro, sin descargas).
 
 ## Ubicación del log
 
-| Entorno     | Ruta típica                          |
-|-------------|--------------------------------------|
-| Escritorio  | `~/.config/koreader/hs-debug.log`    |
-| Dispositivo | `<koreader_dir>/hs-debug.log` (`$KO_HOME` si está definido) |
+| Entorno     | Ruta típica                                |
+|-------------|--------------------------------------------|
+| Escritorio  | `~/.config/koreader/devlogs/<channel>.log` |
+| Dispositivo | `<koreader_dir>/devlogs/<channel>.log` (`$KO_HOME` si está definido) |
 
-`data_dir = DataStorage:getDataDir()`. El log se abre en modo append y hace
-`flush()` por línea, así que **está al día mientras KOReader corre**; para
-empezar de cero, borrarlo antes de reproducir.
+`data_dir = DataStorage:getDataDir()`. Los archivos se abren en modo append
+y hacen `flush()` por línea, así que **están al día mientras KOReader corre**;
+para empezar de cero, borrar el directorio `devlogs/` antes de reproducir.
 
 ## Flujo de trabajo
 
-1. **Reproducción mínima**: borrar `hs-debug.log`, hacer **una** selección con
+1. **Reproducción mínima**: borrar `devlogs/`, hacer **una** selección con
    el estilo del objetivo y (si aplica) capturar la pantalla. Los estilos por
    píxel generan cientos de líneas por resaltado; una sola selección basta.
 2. **Ingesta**: `summary <log>` → canales, estilos, colores, nº de bloques.
@@ -52,9 +53,9 @@ empezar de cero, borrarlo antes de reproducir.
 5. **Diagnóstico**: 
    - Cobertura ~100 % con offset 0 → geometría correcta.
    - Cobertura alta solo con un desplazamiento (dx,dy) → bug de posición/offset
-     (el caso Refactor-11).
+     (el caso T11).
    - Cobertura baja con huecos localizados → trazos que no se pintan (gap de
-     separación, hipótesis Refactor-11) o error de forma.
+     separación, hipótesis T11) o error de forma.
    - Red sobre texto/espacio en el overlay = donde el log esperaba trazo y no
      está pintado.
 6. **Fix**: cambiar el patch, repetir (harness local si aplica, luego repro +
@@ -105,7 +106,7 @@ diff    <a.png> <b.png> [--search N] [--tolerance T] [--out overlay.png]
 ## Formato del log (resumen)
 
 ```
-^\[HS-DEBUG\]\[([\w]+)\] (.*)$
+^\[(\w+)\] (.*)$
 rect{x=<x>,y=<y>,w=<w>,h=<h>}       border{x=<x>,y=<y>,w=<w>,h=<h>,thick=<t>}
 style=<estilo> color=<color> rect{...}   # línea de entrada de un bloque
 ```
@@ -116,10 +117,10 @@ idénticos (usar `--block last`).
 
 ## Consejos
 
-- `DEBUG.enabled = true` se mantiene mientras se trabaja con el skill;
-  deshabilitar con `DEBUG.enabled = false` o `highlight_styles_debug = false`.
-- Al añadir un canal nuevo (p. ej. `t11`): registrar `t11 = true` en
-  `DEBUG.channels` y loguear `debugLog("t11", ...)`; el mismo flujo aplica.
+- El patch `2-devlogs.lua` debe estar cargado para que el logging funcione;
+  si no está en `koreader/patches/`, no hay logs.
+- Al añadir un canal nuevo (p. ej. `t11`): llamar a
+  `devlogs.registerChannel("t11")` y loguear `devlogs.debug("t11", ...)`; el mismo flujo aplica.
 - Verificación local del script: `uv run ... summary <log>` y
   `uv run ... render ... --block last --style wavy` sobre el log real; probar
   `diff` contra sí mismo (debe dar cobertura 100 %, offset 0).

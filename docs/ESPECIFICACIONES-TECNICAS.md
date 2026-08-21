@@ -27,7 +27,7 @@ es manual en el dispositivo.
 | Runtime | LuaJIT / Lua 5.1, el que embebe KOReader |
 | Entorno | Se ejecuta **dentro** de KOReader: requiere los globales `G_reader_settings`, `package.path` con las rutas `apps/`, `ui/`, `ffi/` |
 | Dispositivo/fork | Desarrollado contra **un fork/dispositivo concreto**; el API verificado en este documento corresponde al master de KOReader y puede diferir del fork (ver §8) |
-| Instalación | Copiar como `koreader/patches/2-highlight-styles.lua` (crear la carpeta `patches` si no existe) y reiniciar KOReader |
+| Instalación | Copiar como `koreader/patches/2-highlight-styles.lua` (crear la carpeta `patches` si no existe) y reiniciar KOReader, o ejecutar `./bin/install-patches.sh` |
 | Nombre de archivo | Debe conservar el prefijo `2-` (el cargador de patches de KOReader solo procesa `patches/*.lua` numerados) |
 
 No hay requisitos de compilación ni dependencias externas: es autocontenido.

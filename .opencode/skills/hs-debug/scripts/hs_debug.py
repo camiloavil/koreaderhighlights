@@ -4,9 +4,9 @@
 # ///
 """Herramienta del SKILL hs-debug (objetivo Ob1).
 
-Parsear el log de depuración del patch (`[HS-DEBUG][<canal>] ...`),
+Parsear el log de depuración del patch (`[<NIVEL>] ...`),
 reconstruir el "programa de dibujo" esperado y contrastarlo con capturas
-de pantalla reales para diagnosticar los objetivos del patch (Refactor-11, ...).
+de pantalla reales para diagnosticar los objetivos del patch (T11, ...).
 
 Subcomandos:
   summary <log>                 resumen por canal / estilo / color / bloque
@@ -30,7 +30,7 @@ from pathlib import Path
 
 # ── Parsing del log ─────────────────────────────────────────────────────────
 
-LINE_RE = re.compile(r"^\[HS-DEBUG\]\[([\w]+)\] (.*)$")
+LINE_RE = re.compile(r"^\[(\w+)\] (.*)$")
 RECT_RE = re.compile(r"rect\{x=(-?\d+),y=(-?\d+),w=(-?\d+),h=(-?\d+)\}")
 BORDER_RE = re.compile(r"border\{x=(-?\d+),y=(-?\d+),w=(-?\d+),h=(-?\d+),thick=(-?\d+)\}")
 COLOR_RGB32_RE = re.compile(r"ColorRGB32\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*(\d+))?\s*\)")
@@ -108,7 +108,11 @@ def index_entries(path):
 
     Devuelve {canal: [{style, color, ops, line}...]} en orden de aparición.
     Los repintados de una misma página generan bloques idénticos.
+    El canal se deriva del nombre del archivo (ej: devlogs/draw.log → draw).
     """
+    import os
+    basename = os.path.splitext(os.path.basename(path))[0]
+    chan = basename
     entries = {}
     cur = None
     with open(path, "r", encoding="utf-8", errors="replace") as f:
@@ -116,11 +120,8 @@ def index_entries(path):
             m = LINE_RE.match(line.rstrip("\n"))
             if not m:
                 continue
-            chan = m.group(1)
             style, color, ops = parse_message(m.group(2))
             if style is not None:
-                # La línea de entrada documenta estilo/color/rect del resaltado
-                # (metadatos): sus ops NO son pintados reales y se descartan.
                 cur = {"channel": chan, "style": style, "color": color, "ops": [], "line": ln}
                 entries.setdefault(chan, []).append(cur)
             elif cur is not None and cur["channel"] == chan:
@@ -384,31 +385,22 @@ def cmd_render(args):
 # ── Summary ─────────────────────────────────────────────────────────────────
 
 def cmd_summary(args):
+    import os
     entries = index_entries(args.log)
     total = count_lines(args.log)
-    print(f"log: {args.log} ({total} líneas)")
+    chan = os.path.splitext(os.path.basename(args.log))[0]
+    print(f"log: {args.log} ({total} líneas, canal '{chan}')")
     if not entries:
-        print("log: sin líneas [HS-DEBUG] con style= en ningún canal")
+        print("log: sin líneas con style=")
         return
-
-    from collections import Counter
-
-    chan_lines = Counter()
-    with open(args.log, "r", encoding="utf-8", errors="replace") as f:
-        for line in f:
-            m = LINE_RE.match(line.rstrip("\n"))
-            if m:
-                chan_lines[m.group(1)] += 1
-    for chan, n in sorted(chan_lines.items()):
-        print(f"canal '{chan}': {n} líneas, {len(entries.get(chan, []))} bloques (entradas)")
 
     print("bloques por estilo:")
     any_out = False
-    for chan in sorted(entries):
-        if args.channel and chan != args.channel:
+    for ch in sorted(entries):
+        if args.channel and ch != args.channel:
             continue
         per_style = {}
-        for e in entries[chan]:
+        for e in entries[ch]:
             per_style.setdefault(e["style"], []).append(e)
         for style, es in sorted(per_style.items()):
             if args.style and style != args.style:
@@ -419,7 +411,7 @@ def cmd_summary(args):
             lens = sorted(len(e["ops"]) for e in es)
             med = lens[len(lens) // 2]
             print(
-                f"  {chan}/{style}: {len(es)} bloques, rects={rects}, borders={borders}, "
+                f"  {ch}/{style}: {len(es)} bloques, rects={rects}, borders={borders}, "
                 f"ops/bloque min={lens[0]} med={med} max={lens[-1]}, colores={colors}"
             )
             any_out = True

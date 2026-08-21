@@ -16,11 +16,19 @@ This single-file patch adds 8 new highlight/underline styles to KOReader:
 
 ## Installation
 
-#### 1. Copy this file into the "patches" folder inside your KOReader install
-    e.g. koreader/patches/2-highlight-styles.lua
+#### 1. Copy both files into the "patches" folder inside your KOReader install
+    e.g. koreader/patches/2-devlogs.lua
+         koreader/patches/2-highlight-styles.lua
             (create the "patches" folder if it doesn't exist yet)
 
 #### 2. Restart *KOReader*.
+
+> [!TIP]
+> You can also install from the repo with `./bin/install-patches.sh` — it
+> copies all `.lua` files to `~/.config/koreader/patches/`, replaces existing
+> ones, prompts before deleting orphaned files, and optionally launches
+> KOReader to see logs in real time. See [`docs/DEBUG.md`](docs/DEBUG.md)
+> for the complete debugging workflow.
 
 ## To Use
 
@@ -38,7 +46,8 @@ Technical documentation lives in `docs/`:
 | [`docs/REFERENCIA-TECNICA.md`](docs/REFERENCIA-TECNICA.md) | Variables, functions and patch mechanics, plus the functionality needed for each fix |
 | [`docs/ToDo.md`](docs/ToDo.md) | Known issues (ordered by complexity) and planned objectives |
 | [`docs/AGENTS.md`](docs/AGENTS.md) | Guidance for agents working on this repo |
-| [`docs/OB1_DEBUG_LOG.md`](docs/OB1_DEBUG_LOG.md) | Per-channel debug log (Ob1): records exactly what the patch paints to `<data_dir>/hs-debug.log`, useful for debugging and implementing the other objectives |
+| [`docs/DEBUG.md`](docs/DEBUG.md) | Complete debugging workflow: install, reproduce, capture, analyze with `hs-debug` skill |
+| [`docs/feat-ob1-debug-log.md`](docs/feat-ob1-debug-log.md) | Per-channel dev log (Ob1): `2-devlogs.lua` module that records exactly what the patch paints to `<data_dir>/devlogs/<channel>.log`, useful for debugging and implementing the other objectives |
 
 ## Known issues and limitations
 
@@ -55,12 +64,14 @@ High-priority objectives tracked in [`docs/ToDo.md`](docs/ToDo.md):
 - Rework the `rectangle` style (requirement analysis + implementation).
 - New styles: `parrafo` and `parrafo_z` (paragraph markers).
 
-To debug and develop these objectives, the patch ships a per-channel debug log
-(Ob1) that records exactly what it paints to `<data_dir>/hs-debug.log` (see
-[`docs/OB1_DEBUG_LOG.md`](docs/OB1_DEBUG_LOG.md)). The opencode skill
-`hs-debug` (`.opencode/skills/hs-debug/`) automates that workflow: parse the
-log, render the expected drawing program, and pixel-diff it against a
-screenshot.
+To debug and develop these objectives, see the complete
+[debugging guide](docs/DEBUG.md). The workflow uses:
+
+1. `./bin/install-patches.sh` — install patches and launch KOReader
+2. Dev logs — per-channel log files in `<data_dir>/devlogs/`
+3. `hs-debug` skill — parse logs, render expected geometry, diff against screenshots
+
+For details on the dev log module, see [`docs/feat-ob1-debug-log.md`](docs/feat-ob1-debug-log.md).
 
 ## Screenshots
 

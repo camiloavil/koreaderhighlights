@@ -8,9 +8,9 @@
 > estimada de implementación.
 >
 > Los números de línea del patch corresponden a la versión actual
-> (487 líneas). La documentación de apoyo está en
+> (440 líneas). La documentación de apoyo está en
 > `REFERENCIA-TECNICA.md`, `ESPECIFICACIONES-TECNICAS.md` y
-> `OB1_DEBUG_LOG.md`.
+> `feat-ob1-debug-log.md`.
 >
 > **Convención de nombres:**
 > - **Fix-N** (N = 1–10): bugs y correcciones puntuales.
@@ -98,8 +98,8 @@
 
 ## Criterios de verificación comunes
 
-- No existe test harness: validar copiando el patch a `koreader/patches/`,
-  reiniciando KOReader y probando en el dispositivo (dibujado de cada estilo,
+- No existe test harness: ejecutar `./bin/install-patches.sh`, reiniciar
+  KOReader y probar en el dispositivo (dibujado de cada estilo,
   grosor 1-12, persistencia tras reinicio, marcas de nota, subrayado nativo).
 - Revisar el log de KOReader (el patch loguea bajo `[HighlightStyles]`).
 - Tras cada cambio, confirmar que el arranque no falla (los `pcall` y guards
@@ -109,20 +109,19 @@
 
 ## Ob1. Log de depuración por canales (independiente) `[ALTA]` — EN PROGRESO
 - **Contexto/razón:** Objetivo **independiente** de los demás, para depurarlos
-  a todos. Refactor-11 necesita medir la geometría real que dibuja el patch
+  a todos. T11 necesita medir la geometría real que dibuja el patch
   (rectángulos pintados) para corregir el offset/separación del `rounded_box`;
   sin un log no se puede contrastar contra capturas de pantalla. Ob1
   proporciona esa medición por canales para cualquier objetivo.
-- **Objetivo:** Infraestructura de log a un archivo dedicado
-  (`<data_dir>/hs-debug.log`), organizada por canales y deshabilitable, más la
-  instrumentación del canal `draw` (los estilos Fix-1 a Fix-10 ya presentes en kmain)
-  que vuelca lo que realmente se pinta.
+- **Objetivo:** Infraestructura de log a archivos dedicados
+  (`<data_dir>/devlogs/<canal>.log`), organizada por canales, con funciones
+  de nivel (debug/info/warn/error), más la instrumentación del canal `draw`
+  (los estilos T1-T10 ya presentes en kmain) que vuelca lo que realmente
+  se pinta.
 - **Estado:** Implementado en la rama `feat/ob1-debug-log` (infraestructura +
   canal `draw` + documentación + skill de opencode `hs-debug` para
   automatizar el proceso de debug). Pendiente: verificación en el dispositivo;
-  después continuar el objetivo Refactor-11 (el canal `t11` se añadirá en la rama de
-  Refactor-11 al absorber Ob1).
-- **Documentación:** `OB1_DEBUG_LOG.md`. Formato parseable:
-  `[HS-DEBUG][<canal>] <mensaje>` con serializadores `rect{...}`/`border{...}`.
-- **Deshabilitado:** `DEBUG.enabled = false` en el patch, o
-  `highlight_styles_debug = false` en `settings.reader.lua`.
+  después continuar el objetivo T11 (el canal `t11` se añadirá en la rama de
+  T11 al absorber Ob1).
+- **Documentación:** `feat-ob1-debug-log.md`. Formato parseable:
+  `[<NIVEL>] <mensaje>` con serializadores `rect{...}`/`border{...}`.

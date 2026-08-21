@@ -180,8 +180,8 @@ estilos de KOReader (`onCycleHighlightStyle`) recorrerá la tabla completa (Fix-
 - El grosor debe mantenerse en el rango 1-12.
 
 ### 4.3 Verificación
-No hay test runner: copiar a `koreader/patches/`, reiniciar KOReader y probar
-en el dispositivo (dibujado de cada estilo, cambio de grosor, persistencia
+No hay test runner: ejecutar `./bin/install-patches.sh`, reiniciar KOReader y
+probar en el dispositivo (dibujado de cada estilo, cambio de grosor, persistencia
 tras reiniciar, subrayado nativo, marcas de nota). Con fallos silenciosos,
 revisar el log de KOReader (el patch escribe `logger.info`/`logger.warn` bajo
 el prefijo `[HighlightStyles]`).

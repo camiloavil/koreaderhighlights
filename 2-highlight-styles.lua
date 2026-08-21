@@ -18,11 +18,9 @@
 --   then on, until you change it again the same way.
 --
 -- INSTALLATION:
---   Copy this file into koreader/patches/2-highlight-styles.lua
+--   Copy this file AND 2-devlogs.lua into koreader/patches/
 --   (create the "patches" folder if it doesn't exist), then restart
---   KOReader.
---
--- No other files are needed. This is a single, self-contained patch.
+--   KOReader. Both files must be present for the dev log to work.
 
 local ReaderView = require("apps/reader/modules/readerview")
 local ReaderHighlight = require("apps/reader/modules/readerhighlight")
@@ -32,54 +30,24 @@ local UIManager = require("ui/uimanager")
 local SpinWidget = require("ui/widget/spinwidget")
 local _ = require("gettext")
 local logger = require("logger")
-local DataStorage = require("datastorage")
 local Screen = require("device").screen
 
--- ─────────────────────────────────────────────────────────────────────────
--- 🔬 DEBUG LOG (Ob1) -- depuración por canales en un archivo dedicado.
---     Sirve para depurar los demás objetivos del patch: cada objetivo
---     instrumenta su propio canal (ver docs/OB1_DEBUG_LOG.md).
---
---     enabled:  interruptor maestro. Para deshabilitarlo del todo, poner
---               `highlight_styles_debug = false` en settings.reader.lua
---               (o cambiar DEBUG.enabled a false aquí) y reiniciar KOReader.
---     channels: canales activos por objetivo (draw = drawHighlightRect).
---     file:     ruta del log. Por defecto <data_dir>/hs-debug.log, siendo
---               data_dir = DataStorage:getDataDir().
--- ─────────────────────────────────────────────────────────────────────────
-local DEBUG = {
-  enabled = true,
-  channels = { draw = true },
-  file = DataStorage:getDataDir() .. "/hs-debug.log",
-}
-
-if G_reader_settings:readSetting("highlight_styles_debug") == false then DEBUG.enabled = false end
-
-local DEBUG_HANDLE = DEBUG.enabled and io.open(DEBUG.file, "a") or nil
-
--- Escribe una línea "[HS-DEBUG][<canal>] ..." en el archivo de depuración.
--- Acepta valores o thunks (funciones): en Lua los argumentos se evalúan
--- siempre, así que lo costoso se pasa como function() ... end y solo se
--- evalúa cuando el canal está activo.
-local function debugLog(channel, ...)
-  if not DEBUG.enabled or not DEBUG.channels[channel] or not DEBUG_HANDLE then return end
-  local parts = {}
-  for i = 1, select("#", ...) do
-    local v = select(i, ...)
-    if type(v) == "function" then v = v() end
-    parts[#parts + 1] = tostring(v)
-  end
-  DEBUG_HANDLE:write("[HS-DEBUG][" .. channel .. "] " .. table.concat(parts, " ") .. "\n")
-  DEBUG_HANDLE:flush()
+local ok_devlogs, devlogs = pcall(require, "2-devlogs")
+if not ok_devlogs then
+  devlogs = {
+    registerChannel = function() end,
+    debug = function() end,
+    info = function() end,
+    warn = function() end,
+    error = function() end,
+    debugRect = function(x, y, w, h) return string.format("rect{x=%d,y=%d,w=%d,h=%d}", x, y, w, h) end,
+    debugBorder = function(bx, by, bw, bh, thick)
+      return string.format("border{x=%d,y=%d,w=%d,h=%d,thick=%d}", bx, by, bw, bh, thick)
+    end,
+  }
 end
 
--- Serializadores compactos y parseables (formato en docs/OB1_DEBUG_LOG.md).
-local function debugRect(x, y, w, h) return string.format("rect{x=%d,y=%d,w=%d,h=%d}", x, y, w, h) end
-
-local function debugBorder(bx, by, bw, bh, thick)
-  return string.format("border{x=%d,y=%d,w=%d,h=%d,thick=%d}", bx, by, bw, bh, thick)
-end
-
+devlogs.registerChannel("draw")
 -- ─────────────────────────────────────────────────────────────────────────
 -- ⚙️  DEFAULT THICKNESS -- only used the very first time, before you've
 --     set anything yourself. After that, your own choices (saved to
@@ -182,10 +150,10 @@ ReaderView.drawHighlightRect = function(self, bb, _x, _y, rect, drawer, color, d
   local is_color8 = Blitbuffer.isColor8(color)
   local is_gray = not color or Blitbuffer.isColor8(color)
 
-  debugLog("draw", "style=" .. drawer, "color=" .. tostring(color), debugRect(x, y, w, h))
+  devlogs.debug("draw", "style=" .. drawer, "color=" .. tostring(color), devlogs.debugRect(x, y, w, h))
 
   local function paint(px, py, pw, ph)
-    debugLog("draw", debugRect(px, py, pw, ph))
+    devlogs.debug("draw", devlogs.debugRect(px, py, pw, ph))
     if is_color8 then
       bb:paintRect(px, py, pw, ph, color)
     else
@@ -195,7 +163,7 @@ ReaderView.drawHighlightRect = function(self, bb, _x, _y, rect, drawer, color, d
 
   local function paintBorder(bx, by, bw, bh, thick)
     if bb.paintBorder then
-      debugLog("draw", debugBorder(bx, by, bw, bh, thick))
+      devlogs.debug("draw", devlogs.debugBorder(bx, by, bw, bh, thick))
       bb:paintBorder(bx, by, bw, bh, thick, color)
     else
       paint(bx, by, bw, thick)
