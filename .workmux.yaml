@@ -98,12 +98,15 @@ windows:
     panes:
       - command: opencode
         name: Agent
-  - name: editor
+  - name: Editor
     panes:
       - command: nvim .
+        name: Editor
         focus: true
-      - split: horizontal
-        size: 35
+      - command: la
+        name: Shell
+        split: horizontal
+        size: 40
   - name: Git
     panes:
       - command: lazygit
