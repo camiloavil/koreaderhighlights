@@ -1,3 +1,4 @@
 # Python (uv) — cache del skill hs-debug
 __pycache__/
 *.pyc
+.worktrees/
