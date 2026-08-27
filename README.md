@@ -1,5 +1,8 @@
 # 2-highlight-styles.lua
 
+> [!NOTE]
+> Based on [witnesscloser/KoreaderHighlights](https://github.com/witnesscloser/KoreaderHighlights) — this is a local fork of it.
+
 This single-file patch adds 8 new highlight/underline styles to KOReader:
 
 - Wavy
